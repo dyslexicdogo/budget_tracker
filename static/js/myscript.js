@@ -20,6 +20,8 @@ function setSidebar(open) {
     overlay.classList.add('hidden');
     document.body.style.overflow = '';
   }
+  if (hamburger) hamburger.setAttribute('aria-expanded', String(open));
+  if (desktopToggle) desktopToggle.setAttribute('aria-expanded', String(open));
 }
 
 setSidebar(false);
