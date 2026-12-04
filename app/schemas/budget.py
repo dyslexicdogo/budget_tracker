@@ -98,3 +98,29 @@ class RolloverTimePoint(BaseModel):
     year:              int
     month:             int
     cumulative_balance: float
+
+
+# ── Chart schemas ──────────────────────────────────────────────────────────
+
+class MonthlyTotalsPoint(BaseModel):
+    """Allocated, spent, and net totals for one month."""
+    year:            int
+    month:           int
+    total_allocated: float
+    total_spent:     float
+    net:             float
+
+
+class CategorySummaryRow(BaseModel):
+    """Allocated, spent, and net totals for one category over a period."""
+    category:      str
+    category_sort: int
+    allocated:     float
+    spent:         float
+    net:           float
+
+
+class CategorySummaryResponse(BaseModel):
+    """Category totals for a period plus the number of recorded months."""
+    months_count: int
+    categories:   List[CategorySummaryRow]
