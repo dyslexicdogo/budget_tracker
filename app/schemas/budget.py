@@ -124,3 +124,21 @@ class CategorySummaryResponse(BaseModel):
     """Category totals for a period plus the number of recorded months."""
     months_count: int
     categories:   List[CategorySummaryRow]
+
+
+class BucketSummaryRow(BaseModel):
+    """Allocated, spent, and net totals for one bucket over a period."""
+    bucket_id:     int
+    name:          str
+    category:      str
+    category_sort: int
+    sort_order:    int
+    allocated:     float
+    spent:         float
+    net:           float
+
+
+class BucketSummaryResponse(BaseModel):
+    """Bucket totals for a period plus the number of recorded months."""
+    months_count: int
+    buckets:      List[BucketSummaryRow]
