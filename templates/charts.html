@@ -220,7 +220,7 @@
     <section class="chart-card">
       <div class="chart-card-head">
         <div>
-          <h2 class="chart-title">Category contribution</h2>
+          <h2 class="chart-title">Category buffer</h2>
           <p id="contributionSubtitle" class="chart-subtitle">Net over the last 12 months</p>
         </div>
       </div>
@@ -555,33 +555,32 @@ function renderAllocatedChart(rows) {
 }
 
 function renderContributionChart(categories) {
-  const sorted = [...categories].sort((a, b) => b.net - a.net);
+  const ordered = [...categories].sort((a, b) => a.category_sort - b.category_sort);
   const ctx = document.getElementById('chartContribution');
 
   state.charts.contribution = new Chart(ctx, {
     type: 'bar',
     data: {
-      labels: sorted.map(category => shortCategory(category.category)),
+      labels: ordered.map(category => shortCategory(category.category)),
       datasets: [{
-        label: 'Net contribution',
-        data: sorted.map(category => category.net),
-        backgroundColor: sorted.map(category => category.net >= 0 ? '#15803d' : '#dc2626'),
+        label: 'Net buffer',
+        data: ordered.map(category => category.net),
+        backgroundColor: ordered.map(category => category.net >= 0 ? '#15803d' : '#dc2626'),
         borderRadius: 4,
-        maxBarThickness: 24,
+        maxBarThickness: 38,
       }],
     },
     options: {
-      indexAxis: 'y',
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            title: context => sorted[context[0].dataIndex].category,
-            label: context => `Net: ${currency2.format(context.parsed.x)}`,
+            title: context => ordered[context[0].dataIndex].category,
+            label: context => `Net buffer: ${currency2.format(context.parsed.y)}`,
             afterLabel: context => {
-              const category = sorted[context.dataIndex];
+              const category = ordered[context.dataIndex];
               return [
                 `Allocated: ${currency2.format(category.allocated)}`,
                 `Spent: ${currency2.format(category.spent)}`,
@@ -592,6 +591,15 @@ function renderContributionChart(categories) {
       },
       scales: {
         x: {
+          grid: { display: false },
+          ticks: {
+            color: '#334155',
+            font: { weight: '600' },
+            maxRotation: 45,
+            autoSkip: false,
+          },
+        },
+        y: {
           grid: {
             color: context => context.tick && context.tick.value === 0 ? '#94a3b8' : '#e2e8f0',
             tickLength: 0,
@@ -600,10 +608,6 @@ function renderContributionChart(categories) {
             color: '#64748b',
             callback: value => currency0.format(value),
           },
-        },
-        y: {
-          grid: { display: false },
-          ticks: { color: '#334155', font: { weight: '600' } },
         },
       },
     },
