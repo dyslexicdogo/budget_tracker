@@ -237,15 +237,17 @@
       </div>
     </section>
 
-    <section class="chart-card">
+    <section class="chart-card xl:col-span-2">
       <div class="chart-card-head">
         <div>
-          <h2 class="chart-title">Average category spending</h2>
+          <h2 class="chart-title">Average subcategory spending</h2>
           <p id="averageSubtitle" class="chart-subtitle">Per recorded month, last 12 months</p>
         </div>
       </div>
-      <div class="chart-body">
-        <canvas id="chartAverage" role="img" aria-label="Average monthly spending by category"></canvas>
+      <div id="averageLegend"
+           class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium text-[#334155]"></div>
+      <div class="chart-body chart-body--tall">
+        <canvas id="chartAverage" role="img" aria-label="Average monthly spending by subcategory"></canvas>
       </div>
     </section>
   </div>
@@ -259,15 +261,6 @@
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
                 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-const SHORT_CATEGORY = {
-  'Fixed commitments':   'Fixed',
-  'Monthly':             'Monthly',
-  'Annual essentials':   'Annual',
-  'Expected irregulars': 'Expected',
-  'Unknown unexpected':  'Unknown',
-  'Yolo':                'Yolo',
-};
-
 const CATEGORY_COLORS = {
   'Fixed commitments':   '#01497c',
   'Monthly':             '#2a9d8f',
@@ -276,6 +269,15 @@ const CATEGORY_COLORS = {
   'Unknown unexpected':  '#8338ec',
   'Yolo':                '#e65c4f',
 };
+
+function shadeColor(hex, amount) {
+  const value = parseInt(hex.slice(1), 16);
+  const r = (value >> 16) & 255;
+  const g = (value >> 8) & 255;
+  const b = value & 255;
+  const mix = channel => Math.round(channel + (255 - channel) * amount);
+  return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
+}
 
 const DEFAULT_RANGE = 12;
 
@@ -326,10 +328,6 @@ async function apiGet(url) {
 
 function monthLabel(row) {
   return `${MONTHS[row.month - 1]} ${row.year}`;
-}
-
-function shortCategory(name) {
-  return SHORT_CATEGORY[name] || name;
 }
 
 function filterByRange(rows, range) {
@@ -624,27 +622,70 @@ function renderContributionChart(buckets) {
   });
 }
 
-function renderAverageChart(categories, monthsCount) {
-  const rows = categories
-    .map(category => ({
-      ...category,
-      avg_spent: monthsCount ? category.spent / monthsCount : 0,
-      avg_allocated: monthsCount ? category.allocated / monthsCount : 0,
-    }))
-    .sort((a, b) => b.avg_spent - a.avg_spent);
+function renderAverageLegend(rows) {
+  const legend = document.getElementById('averageLegend');
+  legend.innerHTML = '';
+
+  const seen = new Set();
+  rows.forEach(row => {
+    if (seen.has(row.category)) return;
+    seen.add(row.category);
+
+    const item = document.createElement('span');
+    item.className = 'inline-flex items-center gap-1.5';
+
+    const dot = document.createElement('span');
+    dot.className = 'inline-block h-2 w-2 rounded-full';
+    dot.style.backgroundColor = CATEGORY_COLORS[row.category] || '#2a6f97';
+
+    const label = document.createElement('span');
+    label.textContent = row.category;
+
+    item.append(dot, label);
+    legend.append(item);
+  });
+}
+
+function renderAverageChart(buckets, monthsCount) {
+  const counts = {};
+  buckets.forEach(bucket => {
+    counts[bucket.category] = (counts[bucket.category] || 0) + 1;
+  });
+
+  const seen = {};
+  const rows = [...buckets]
+    .sort((a, b) => a.category_sort - b.category_sort || a.sort_order - b.sort_order)
+    .map(bucket => {
+      const index = seen[bucket.category] || 0;
+      seen[bucket.category] = index + 1;
+
+      const count = counts[bucket.category];
+      const base = CATEGORY_COLORS[bucket.category] || '#2a6f97';
+
+      return {
+        ...bucket,
+        avg_spent: monthsCount ? bucket.spent / monthsCount : 0,
+        avg_allocated: monthsCount ? bucket.allocated / monthsCount : 0,
+        color: shadeColor(base, count > 1 ? (index / (count - 1)) * 0.45 : 0),
+      };
+    });
+
+  renderAverageLegend(rows);
 
   const ctx = document.getElementById('chartAverage');
 
   state.charts.average = new Chart(ctx, {
     type: 'bar',
     data: {
-      labels: rows.map(category => shortCategory(category.category)),
+      labels: rows.map(bucket => bucket.name),
       datasets: [{
         label: 'Average spent',
-        data: rows.map(category => category.avg_spent),
-        backgroundColor: rows.map(category => CATEGORY_COLORS[category.category] || '#2a6f97'),
-        borderRadius: 4,
-        maxBarThickness: 24,
+        data: rows.map(bucket => bucket.avg_spent),
+        backgroundColor: rows.map(bucket => bucket.color),
+        borderColor: 'rgba(1, 42, 74, 0.12)',
+        borderWidth: 1,
+        borderRadius: 3,
+        maxBarThickness: 18,
       }],
     },
     options: {
@@ -655,13 +696,14 @@ function renderAverageChart(categories, monthsCount) {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            title: context => rows[context[0].dataIndex].category,
+            title: context => rows[context[0].dataIndex].name,
             label: context => `Avg spent: ${currency2.format(context.parsed.x)}`,
             afterLabel: context => {
-              const category = rows[context.dataIndex];
+              const bucket = rows[context.dataIndex];
               return [
-                `Avg allocated: ${currency2.format(category.avg_allocated)}`,
-                `Total spent: ${currency2.format(category.spent)}`,
+                `Category: ${bucket.category}`,
+                `Avg allocated: ${currency2.format(bucket.avg_allocated)}`,
+                `Total spent: ${currency2.format(bucket.spent)}`,
                 `Months counted: ${monthsCount}`,
               ];
             },
@@ -679,7 +721,11 @@ function renderAverageChart(categories, monthsCount) {
         },
         y: {
           grid: { display: false },
-          ticks: { color: '#334155', font: { weight: '600' } },
+          ticks: {
+            color: '#334155',
+            font: { weight: '600', size: 10 },
+            autoSkip: false,
+          },
         },
       },
     },
@@ -724,7 +770,7 @@ async function loadData() {
     renderRolloverChart(filteredRollover);
     renderAllocatedChart(filteredTotals);
     renderContributionChart(bucketSummary.buckets);
-    renderAverageChart(categorySummary.categories, categorySummary.months_count);
+    renderAverageChart(bucketSummary.buckets, bucketSummary.months_count);
   } catch (error) {
     showError(error.message);
   }
