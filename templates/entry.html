@@ -4,363 +4,778 @@
 <style>
   .entry-input {
     width: 100%;
-    padding: 5px 8px;
+    padding: 0.5rem 0.65rem;
     border: 1px solid #89c2d9;
-    border-radius: 6px;
+    border-radius: 0.55rem;
     text-align: right;
-    font-size: 13px;
-    background: #fafafa;
+    font-size: 0.9rem;
+    background: #f8fbfd;
     font-variant-numeric: tabular-nums;
-    transition: border-color .15s, box-shadow .15s, background .15s;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
   }
+
   .entry-input:focus {
     outline: none;
     border-color: #2a6f97;
-    background: white;
-    box-shadow: 0 0 0 3px rgba(42,111,151,.15);
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(42, 111, 151, 0.15);
   }
+
+  .entry-input.is-invalid {
+    border-color: #dc2626;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+  }
+
   .entry-input::-webkit-outer-spin-button,
   .entry-input::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
   }
-  .entry-input[type='number'] {
+
+  .entry-input[type="number"] {
     -moz-appearance: textfield;
   }
-  .entry-row:hover td { background: #a9d6e5 !important; }
-  .tabnum { font-variant-numeric: tabular-nums; }
-  #monthSelect option, #yearSelect option { color: #1e293b; background: #fff; }
+
+  .entry-row {
+    transition: background 0.15s;
+  }
+
+  .entry-row:hover {
+    background: #f2f9fc;
+  }
+
+  .group-header {
+    border-left: 4px solid transparent;
+  }
+
+  .summary-card {
+    padding: 0.75rem 0.9rem;
+    background: #ffffff;
+    border: 1px solid #cfe6ef;
+    border-radius: 0.75rem;
+  }
+
+  .summary-label {
+    color: #2a6f97;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .summary-value {
+    margin-top: 0.2rem;
+    color: #012a4a;
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .is-positive { color: #0f6b34; }
+  .is-negative { color: #dc2626; }
+  .is-neutral  { color: #4a6b7c; }
+
+  @media (max-width: 640px) {
+    .summary-value {
+      font-size: 1rem;
+    }
+  }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto relative">
-  <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-[#89c2d9]">
+<div class="mx-auto max-w-5xl">
+  <div class="overflow-hidden rounded-2xl border border-[#89c2d9] bg-white shadow-xl">
 
-    <!-- ── Controls bar ── -->
-    <div class="bg-gradient-to-r from-[#013a63] to-[#012a4a] px-6 py-4">
-      <div class="flex flex-wrap items-center gap-3">
-
-        <!-- Month selector -->
-        <div class="flex flex-col gap-0.5">
-          <label class="text-[#89c2d9] text-xs font-medium">Month</label>
-          <select id="monthSelect"
-                  class="bg-white/15 hover:bg-white/25 text-white border border-white/30
-                         rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2
-                         focus:ring-white/50 cursor-pointer">
-          </select>
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-[#013a63] to-[#012a4a] px-4 py-5 sm:px-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wider text-[#89c2d9]">Editing month</p>
+          <div class="mt-1 flex items-center gap-2">
+            <button id="prevMonthBtn" type="button" aria-label="Previous month"
+                    class="flex h-8 w-8 items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40">
+              <i class="fas fa-chevron-left text-xs" aria-hidden="true"></i>
+            </button>
+            <p id="monthHeading" class="min-w-[9rem] text-center text-xl font-bold text-white sm:text-2xl">—</p>
+            <button id="nextMonthBtn" type="button" aria-label="Next month"
+                    class="flex h-8 w-8 items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40">
+              <i class="fas fa-chevron-right text-xs" aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
 
-        <!-- Year selector -->
-        <div class="flex flex-col gap-0.5">
-          <label class="text-[#89c2d9] text-xs font-medium">Year</label>
-          <select id="yearSelect"
-                  class="bg-white/15 hover:bg-white/25 text-white border border-white/30
-                         rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2
-                         focus:ring-white/50 cursor-pointer">
-          </select>
+        <div class="flex flex-wrap items-end gap-3">
+          <div>
+            <label for="monthSelect" class="block text-xs font-medium text-[#89c2d9]">Month</label>
+            <select id="monthSelect"
+                    class="mt-0.5 cursor-pointer rounded-lg border border-white/30 bg-white/15 px-3 py-1.5 text-sm text-white hover:bg-white/25 focus:outline-none focus:ring-2 focus:ring-white/50">
+            </select>
+          </div>
+          <div>
+            <label for="yearSelect" class="block text-xs font-medium text-[#89c2d9]">Year</label>
+            <select id="yearSelect"
+                    class="mt-0.5 cursor-pointer rounded-lg border border-white/30 bg-white/15 px-3 py-1.5 text-sm text-white hover:bg-white/25 focus:outline-none focus:ring-2 focus:ring-white/50">
+            </select>
+          </div>
+          <button id="todayBtn" type="button"
+                  class="rounded-lg border border-white/30 bg-white/15 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-white/25">
+            Today
+          </button>
         </div>
+      </div>
 
-        <!-- Autofill -->
-        <button id="autofillBtn"
-                class="mt-4 px-4 py-1.5 bg-white/15 hover:bg-white/25 text-white
-                       border border-white/30 rounded-lg text-sm font-medium transition">
-          ↺ Autofill
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <button id="autofillBtn" type="button"
+                class="inline-flex items-center gap-2 rounded-lg border border-white/30 bg-white/15 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-white/25 disabled:cursor-not-allowed disabled:opacity-50">
+          <i class="fas fa-copy text-xs" aria-hidden="true"></i>
+          Autofill allocated
         </button>
-
-        <!-- Spacer -->
-        <div class="flex-1"></div>
-
-        <!-- Page label -->
-        <div class="mt-4 text-white/70 text-xs text-right hidden sm:block">
-          Blank spent = not yet entered
-        </div>
+        <p class="text-xs text-white/70">
+          Copies the previous month's allocated values. Blank spent means not entered yet.
+        </p>
       </div>
     </div>
 
-    <!-- ── Loading / error ── -->
-    <div id="loadingMsg" class="text-[#468faf] py-12 text-center text-sm">
+    <!-- Summary -->
+    <div id="summaryWrap" class="hidden border-b border-[#cfe6ef] bg-[#f8fbfd] px-4 py-4 sm:px-6">
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="summary-card">
+          <p class="summary-label">Allocated</p>
+          <p id="totalAlloc" class="summary-value">£0.00</p>
+        </div>
+        <div class="summary-card">
+          <p class="summary-label">Spent</p>
+          <p id="totalSpent" class="summary-value">£0.00</p>
+        </div>
+        <div class="summary-card">
+          <p class="summary-label">Left</p>
+          <p id="totalLeft" class="summary-value is-positive">£0.00</p>
+        </div>
+        <div class="summary-card">
+          <p class="summary-label">Used</p>
+          <p id="totalUsed" class="summary-value">—</p>
+        </div>
+      </div>
+
+      <div class="mt-3">
+        <div class="h-2 overflow-hidden rounded-full bg-[#e2e8f0]">
+          <div id="progressBar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background-color: #15803d;"></div>
+        </div>
+        <p id="progressText" class="mt-1 text-xs text-[#4a6b7c]">Add allocated amounts to see progress.</p>
+      </div>
+    </div>
+
+    <!-- States -->
+    <div id="loadingMsg" class="px-6 py-12 text-center text-sm text-[#2a6f97]">
       Loading entries…
     </div>
-    <div id="errorMsg"
-         class="hidden mx-6 mt-4 px-4 py-3 rounded-lg bg-red-50 border border-red-200
-                text-red-700 text-sm"></div>
+    <div id="errorMsg" role="alert"
+         class="mx-4 mt-4 hidden rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:mx-6"></div>
 
-    <!-- ── Entry form ── -->
+    <!-- Entry form -->
     <form id="entryForm" class="hidden">
-      <table class="w-full table-fixed text-sm">
-
-        <colgroup>
-          <col>             <!-- bucket name: auto -->
-          <col class="w-32"> <!-- allocated -->
-          <col class="w-32"> <!-- spent -->
-        </colgroup>
-
-        <thead>
-          <tr>
-            <th class="text-left py-3 pl-6 pr-4 text-xs font-semibold uppercase
-                       tracking-wider text-[#468faf] bg-[#a9d6e5]/30 border-b border-[#89c2d9]">
-              Bucket
-            </th>
-            <th class="py-3 px-3 text-right text-xs font-semibold uppercase
-                       tracking-wider text-[#01497c] bg-[#a9d6e5]
-                       border-b border-l border-[#89c2d9]">
-              Allocated £
-            </th>
-            <th class="py-3 pl-3 pr-6 text-right text-xs font-semibold uppercase
-                       tracking-wider text-[#2a6f97] bg-[#89c2d9]
-                       border-b border-l border-[#89c2d9]">
-              Spent £
-            </th>
-          </tr>
-        </thead>
-
-        <tbody id="entriesBody"></tbody>
-
-        <tfoot>
-          <tr class="bg-[#012a4a]">
-            <td class="py-3 pl-6 pr-4 text-sm font-semibold text-[#89c2d9] uppercase
-                       tracking-wide text-xs">
-              Monthly total
-            </td>
-            <td class="py-3 px-3 text-right text-sm font-bold text-[#61a5c2]
-                       tabnum border-l border-[#013a63]">
-              <span id="totalAlloc">—</span>
-            </td>
-            <td class="py-3 pl-3 pr-6 text-right text-sm font-bold text-[#89c2d9]
-                       tabnum border-l border-[#013a63]">
-              <span id="totalSpent">—</span>
-            </td>
-          </tr>
-        </tfoot>
-      </table>
-
-      <!-- ── Save area ── -->
-      <div class="flex items-center gap-4 px-6 py-4 bg-[#a9d6e5]/20 border-t border-[#89c2d9]">
-        <button type="submit"
-                class="px-6 py-2.5 bg-[#01497c] hover:bg-[#013a63] active:bg-[#012a4a]
-                       text-white font-semibold rounded-lg text-sm transition shadow-sm">
-          Save changes
-        </button>
-        <div id="saveMsg"
-             class="hidden text-sm text-emerald-600 font-medium flex items-center gap-1.5">
-          <span class="text-base">✓</span> Saved successfully.
-        </div>
+      <div class="hidden border-b border-[#cfe6ef] bg-white px-4 py-2 sm:grid sm:grid-cols-[minmax(0,1fr)_9rem_9rem] sm:gap-3 sm:px-6">
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-[#2a6f97]">Subcategory</span>
+        <span class="text-right text-[11px] font-semibold uppercase tracking-wide text-[#2a6f97]">Allocated £</span>
+        <span class="text-right text-[11px] font-semibold uppercase tracking-wide text-[#2a6f97]">Spent £</span>
       </div>
 
+      <div id="groups"></div>
+
+      <div class="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 border-t border-[#89c2d9] bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
+        <div class="text-sm" role="status" aria-live="polite">
+          <span id="saveMsg" class="hidden items-center gap-1.5 font-medium text-[#15803d]">
+            <i class="fas fa-check" aria-hidden="true"></i> Saved successfully.
+          </span>
+          <span id="dirtyMsg" class="hidden font-medium text-amber-700">Unsaved changes</span>
+          <span id="savedHint" class="text-[#4a6b7c]">Changes apply to the selected month.</span>
+        </div>
+        <button id="saveBtn" type="submit"
+                class="rounded-lg bg-[#01497c] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#013a63] active:bg-[#012a4a] disabled:cursor-not-allowed disabled:opacity-60">
+          Save changes
+        </button>
+      </div>
     </form>
 
-    <!-- ── Delete button ── -->
-    <button id="deleteBtn"
-            class="hidden absolute bottom-4 right-4 px-4 py-2 bg-red-600 hover:bg-red-700
-                   active:bg-red-800 text-white font-semibold rounded-lg text-sm
-                   transition shadow-lg flex items-center gap-2">
-      <i class="fas fa-trash-alt"></i> Delete month
-    </button>
-  </div><!-- end card -->
-</div><!-- end max-w -->
+    <!-- Danger zone -->
+    <div id="deleteZone" class="hidden border-t border-[#fecaca] bg-red-50/60 px-4 py-4 sm:px-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="text-sm font-semibold text-red-800">Danger zone</p>
+          <p class="text-xs text-red-700">Delete every entry for this month. This cannot be undone.</p>
+        </div>
+        <button id="deleteBtn" type="button"
+                class="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60">
+          Delete month
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-const yearSel     = document.getElementById('yearSelect');
-const monthSel    = document.getElementById('monthSelect');
-const autofillBtn = document.getElementById('autofillBtn');
-const form        = document.getElementById('entryForm');
-const tbody       = document.getElementById('entriesBody');
-const loading     = document.getElementById('loadingMsg');
-const errorMsg    = document.getElementById('errorMsg');
-const saveMsg     = document.getElementById('saveMsg');
-const totalAlloc  = document.getElementById('totalAlloc');
-const totalSpent  = document.getElementById('totalSpent');
+const CATEGORY_COLORS = {
+  'Fixed commitments':   '#01497c',
+  'Monthly':             '#2a9d8f',
+  'Annual essentials':   '#6a994e',
+  'Expected irregulars': '#f4a261',
+  'Unknown unexpected':  '#8338ec',
+  'Yolo':                '#e65c4f',
+};
 
-function token()      { return localStorage.getItem('token'); }
-function apiHeaders() {
-  return { 'Content-Type':'application/json', 'Authorization':`Bearer ${token()}` };
-}
-function showError(msg) { errorMsg.textContent = msg; errorMsg.classList.remove('hidden'); }
-function hideError()    { errorMsg.classList.add('hidden'); }
+const MIN_YEAR = 2000;
+const MAX_YEAR = 2030;
 
-// ── Populate selectors ─────────────────────────────────────────────────────
+const yearSel      = document.getElementById('yearSelect');
+const monthSel     = document.getElementById('monthSelect');
+const monthHeading = document.getElementById('monthHeading');
+const prevBtn      = document.getElementById('prevMonthBtn');
+const nextBtn      = document.getElementById('nextMonthBtn');
+const todayBtn     = document.getElementById('todayBtn');
+const autofillBtn  = document.getElementById('autofillBtn');
+const form         = document.getElementById('entryForm');
+const groupsEl     = document.getElementById('groups');
+const loading      = document.getElementById('loadingMsg');
+const errorMsg     = document.getElementById('errorMsg');
+const summaryWrap  = document.getElementById('summaryWrap');
+const saveMsg      = document.getElementById('saveMsg');
+const dirtyMsg     = document.getElementById('dirtyMsg');
+const savedHint    = document.getElementById('savedHint');
+const saveBtn      = document.getElementById('saveBtn');
+const deleteZone   = document.getElementById('deleteZone');
+const deleteBtn    = document.getElementById('deleteBtn');
+const totalAlloc   = document.getElementById('totalAlloc');
+const totalSpent   = document.getElementById('totalSpent');
+const totalLeft    = document.getElementById('totalLeft');
+const totalUsed    = document.getElementById('totalUsed');
+const progressBar  = document.getElementById('progressBar');
+const progressText = document.getElementById('progressText');
+
 const now      = new Date();
 const curYear  = now.getFullYear();
 const curMonth = now.getMonth() + 1;
 
-for (let y = 2030; y >= curYear - 5; y--) {
-  const o = document.createElement('option');
-  o.value = y; o.textContent = y;
-  if (y === curYear) o.selected = true;
-  yearSel.appendChild(o);
-}
-MONTHS.forEach((m, i) => {
-  const o = document.createElement('option');
-  o.value = i + 1; o.textContent = m;
-  if (i + 1 === curMonth) o.selected = true;
-  monthSel.appendChild(o);
-});
+let dirty       = false;
+let loadedYear  = null;
+let loadedMonth = null;
+let saveTimer   = null;
 
-// ── Monthly total ──────────────────────────────────────────────────────────
+function token() {
+  return localStorage.getItem('token');
+}
+
+function apiHeaders() {
+  return {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token()}`,
+  };
+}
+
+async function apiFetch(url, options = {}) {
+  const res = await fetch(url, { headers: apiHeaders(), ...options });
+  if (!res.ok) {
+    if (res.status === 401) {
+      location.href = '/login';
+      throw new Error('Session expired');
+    }
+    let message = `Request failed (${res.status})`;
+    try {
+      const body = await res.json();
+      if (typeof body.detail === 'string') message = body.detail;
+    } catch (error) {
+      // Keep the status message when the body is not JSON.
+    }
+    throw new Error(message);
+  }
+  return res;
+}
+
 function fmt(val) {
   return '£' + Number(val).toLocaleString('en-GB', {
-    minimumFractionDigits: 2, maximumFractionDigits: 2
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   });
 }
 
-function updateTotal() {
-  let allocSum = 0, spentSum = 0;
-  tbody.querySelectorAll('input[data-field="allocated"]')
-       .forEach(i => { allocSum += parseFloat(i.value) || 0; });
-  tbody.querySelectorAll('input[data-field="spent"]')
-       .forEach(i => { spentSum += parseFloat(i.value) || 0; });
-  totalAlloc.textContent = fmt(allocSum);
-  totalSpent.textContent = fmt(spentSum);
+function tintColor(hex, amount) {
+  const value = parseInt(hex.slice(1), 16);
+  const r = (value >> 16) & 255;
+  const g = (value >> 8) & 255;
+  const b = value & 255;
+  const mix = channel => Math.round(channel + (255 - channel) * amount);
+  return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
 }
 
-// ── Load entries ───────────────────────────────────────────────────────────
+function showError(message) {
+  errorMsg.textContent = message;
+  errorMsg.classList.remove('hidden');
+}
+
+function hideError() {
+  errorMsg.classList.add('hidden');
+}
+
+function setDirty(next) {
+  dirty = next;
+  dirtyMsg.classList.toggle('hidden', !dirty);
+  savedHint.classList.toggle('hidden', dirty);
+}
+
+function sumInputs(container) {
+  let allocated = 0;
+  let spent = 0;
+
+  container.querySelectorAll('input[data-field="allocated"]').forEach(input => {
+    allocated += parseFloat(input.value) || 0;
+  });
+  container.querySelectorAll('input[data-field="spent"]').forEach(input => {
+    spent += parseFloat(input.value) || 0;
+  });
+
+  return { allocated, spent, left: allocated - spent };
+}
+
+function updateTotals() {
+  const totals = sumInputs(groupsEl);
+
+  totalAlloc.textContent = fmt(totals.allocated);
+  totalSpent.textContent = fmt(totals.spent);
+  totalLeft.textContent = fmt(totals.left);
+  totalLeft.className = `summary-value ${totals.left < 0 ? 'is-negative' : 'is-positive'}`;
+
+  const percent = totals.allocated > 0 ? (totals.spent / totals.allocated) * 100 : 0;
+  totalUsed.textContent = totals.allocated > 0 ? `${Math.round(percent)}%` : '—';
+
+  progressBar.style.width = `${Math.min(Math.max(percent, 0), 100)}%`;
+  progressBar.style.backgroundColor = percent > 100 ? '#dc2626' : (percent >= 90 ? '#f59e0b' : '#15803d');
+  progressText.textContent = totals.allocated > 0
+    ? `${Math.round(percent)}% of allocated spent`
+    : 'Add allocated amounts to see progress.';
+
+  groupsEl.querySelectorAll('section[data-group]').forEach(section => {
+    const sums = sumInputs(section);
+    section.querySelector('.group-alloc').textContent = fmt(sums.allocated);
+    section.querySelector('.group-spent').textContent = fmt(sums.spent);
+
+    const left = section.querySelector('.group-left');
+    left.textContent = fmt(sums.left);
+    left.className = `group-left font-semibold ${sums.left < 0 ? 'is-negative' : 'is-positive'}`;
+  });
+
+  groupsEl.querySelectorAll('.entry-row').forEach(row => {
+    const allocInput = row.querySelector('input[data-field="allocated"]');
+    const spentInput = row.querySelector('input[data-field="spent"]');
+    const leftEl = row.querySelector('.row-left');
+    if (!allocInput || !spentInput || !leftEl) return;
+
+    if (spentInput.value.trim() === '') {
+      leftEl.textContent = 'Not entered yet';
+      leftEl.className = 'row-left mt-0.5 text-xs is-neutral';
+      return;
+    }
+
+    const allocated = parseFloat(allocInput.value) || 0;
+    const spent = parseFloat(spentInput.value) || 0;
+    const left = allocated - spent;
+
+    leftEl.textContent = left >= 0 ? `${fmt(left)} left` : `${fmt(Math.abs(left))} over`;
+    leftEl.className = `row-left mt-0.5 text-xs font-medium ${left >= 0 ? 'is-positive' : 'is-negative'}`;
+  });
+}
+
+function updateMonthHeading() {
+  const month = parseInt(monthSel.value, 10);
+  const year = parseInt(yearSel.value, 10);
+  monthHeading.textContent = `${MONTHS[month - 1]} ${year}`;
+}
+
+function updateNavButtons() {
+  const month = parseInt(monthSel.value, 10);
+  const year = parseInt(yearSel.value, 10);
+  prevBtn.disabled = year === MIN_YEAR && month === 1;
+  nextBtn.disabled = year === MAX_YEAR && month === 12;
+}
+
+function restoreSelectors() {
+  if (loadedYear != null) yearSel.value = loadedYear;
+  if (loadedMonth != null) monthSel.value = loadedMonth;
+  updateMonthHeading();
+  updateNavButtons();
+}
+
+function makeInput(row, field, label, value) {
+  const wrapper = document.createElement('label');
+  wrapper.className = 'block';
+
+  const mobileLabel = document.createElement('span');
+  mobileLabel.className = 'mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#2a6f97] sm:hidden';
+  mobileLabel.textContent = label;
+
+  const input = document.createElement('input');
+  input.type = 'number';
+  input.step = '0.01';
+  input.min = '0';
+  input.inputMode = 'decimal';
+  input.placeholder = '0.00';
+  input.value = value != null ? value : '';
+  input.dataset.bucketId = row.bucket_id;
+  input.dataset.field = field;
+  input.className = 'entry-input';
+  input.setAttribute('aria-label', `${label} for ${row.display_name}`);
+
+  input.addEventListener('input', () => {
+    input.classList.remove('is-invalid');
+    setDirty(true);
+    updateTotals();
+  });
+
+  wrapper.append(mobileLabel, input);
+  return wrapper;
+}
+
+function makeGroupSection(group) {
+  const base = CATEGORY_COLORS[group.name] || '#2a6f97';
+  const section = document.createElement('section');
+  section.dataset.group = group.name;
+  section.className = 'border-b border-[#cfe6ef] last:border-b-0';
+
+  const header = document.createElement('div');
+  header.className = 'group-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-6';
+  header.style.borderLeftColor = base;
+  header.style.backgroundColor = tintColor(base, 0.93);
+
+  const titleWrap = document.createElement('div');
+  titleWrap.className = 'flex items-center gap-2';
+
+  const dot = document.createElement('span');
+  dot.className = 'h-2.5 w-2.5 rounded-full';
+  dot.style.backgroundColor = base;
+
+  const heading = document.createElement('h2');
+  heading.className = 'text-sm font-bold text-[#012a4a]';
+  heading.textContent = group.name;
+
+  titleWrap.append(dot, heading);
+
+  const totals = document.createElement('div');
+  totals.className = 'flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#33576b]';
+
+  const allocStat = document.createElement('span');
+  allocStat.append('Allocated ');
+  const allocValue = document.createElement('strong');
+  allocValue.className = 'group-alloc font-semibold text-[#013a63]';
+  allocStat.append(allocValue);
+
+  const spentStat = document.createElement('span');
+  spentStat.append('Spent ');
+  const spentValue = document.createElement('strong');
+  spentValue.className = 'group-spent font-semibold text-[#013a63]';
+  spentStat.append(spentValue);
+
+  const leftStat = document.createElement('span');
+  leftStat.append('Left ');
+  const leftValue = document.createElement('strong');
+  leftValue.className = 'group-left font-semibold';
+  leftStat.append(leftValue);
+
+  totals.append(allocStat, spentStat, leftStat);
+  header.append(titleWrap, totals);
+  section.append(header);
+
+  group.rows.forEach(row => {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'entry-row grid grid-cols-2 gap-2 border-b border-[#e6f0f5] px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_9rem_9rem] sm:items-center sm:gap-3 sm:px-6';
+
+    const nameWrap = document.createElement('div');
+    nameWrap.className = 'col-span-2 min-w-0 sm:col-span-1';
+
+    const name = document.createElement('p');
+    name.className = 'truncate text-sm font-medium text-[#013a63]';
+    name.textContent = row.display_name;
+
+    const left = document.createElement('p');
+    left.className = 'row-left mt-0.5 text-xs is-neutral';
+    left.textContent = 'Not entered yet';
+
+    nameWrap.append(name, left);
+    rowEl.append(
+      nameWrap,
+      makeInput(row, 'allocated', 'Allocated £', row.allocated),
+      makeInput(row, 'spent', 'Spent £', row.spent),
+    );
+    section.append(rowEl);
+  });
+
+  return section;
+}
+
+function renderEntries(rows) {
+  groupsEl.innerHTML = '';
+
+  const grouped = new Map();
+  rows.forEach(row => {
+    const category = row.category || 'Other';
+    if (!grouped.has(category)) {
+      grouped.set(category, {
+        name: category,
+        sort: row.category_sort != null ? row.category_sort : 99,
+        rows: [],
+      });
+    }
+    grouped.get(category).rows.push(row);
+  });
+
+  const groupList = [...grouped.values()].sort((a, b) => a.sort - b.sort);
+  groupList.forEach(group => {
+    group.rows.sort((a, b) => a.sort_order - b.sort_order);
+    groupsEl.append(makeGroupSection(group));
+  });
+
+  updateTotals();
+}
+
 async function loadEntries() {
   hideError();
+  saveMsg.classList.add('hidden');
   loading.classList.remove('hidden');
   form.classList.add('hidden');
+  summaryWrap.classList.add('hidden');
+  deleteZone.classList.add('hidden');
+  groupsEl.innerHTML = '';
+  setDirty(false);
+
+  const year = parseInt(yearSel.value, 10);
+  const month = parseInt(monthSel.value, 10);
 
   try {
-    const res = await fetch(
-      `/api/entry?year=${yearSel.value}&month=${monthSel.value}`,
-      { headers: apiHeaders() }
-    );
-    if (!res.ok) { if (res.status === 401) { location.href='/login'; return; }
-                   throw new Error(`Server error ${res.status}`); }
-    renderEntries(await res.json());
+    const res = await apiFetch(`/api/entry?year=${year}&month=${month}`);
+    const rows = await res.json();
+
+    loadedYear = year;
+    loadedMonth = month;
+    renderEntries(rows);
+    updateMonthHeading();
+    updateNavButtons();
+
     loading.classList.add('hidden');
     form.classList.remove('hidden');
-    deleteBtn.classList.remove('hidden');
-  } catch(err) {
+    summaryWrap.classList.remove('hidden');
+
+    const hasData = rows.some(row => row.allocated != null || row.spent != null);
+    deleteZone.classList.toggle('hidden', !hasData);
+    setDirty(false);
+  } catch (error) {
     loading.classList.add('hidden');
-    showError(err.message);
+    showError(error.message);
   }
 }
 
-// ── Render 14-row form ─────────────────────────────────────────────────────
-function renderEntries(rows) {
-  tbody.innerHTML = '';
-  rows.forEach((row, idx) => {
-    const tr = document.createElement('tr');
-    tr.className = 'entry-row border-b border-[#89c2d9]/50 transition-colors';
-    const bg = idx % 2 === 0 ? 'bg-white' : 'bg-[#a9d6e5]/20';
-
-    // Bucket name
-    const nameTd = document.createElement('td');
-    nameTd.className = `py-2 pl-6 pr-4 text-[#013a63] text-sm ${bg}`;
-    nameTd.textContent = row.display_name;
-
-    // Allocated input
-    const allocTd = document.createElement('td');
-    allocTd.className = `py-1.5 px-3 border-l border-[#89c2d9]/50 ${bg}`;
-    const allocInp = makeInput(row.bucket_id, 'allocated', row.allocated);
-    allocTd.appendChild(allocInp);
-
-    // Spent input
-    const spentTd = document.createElement('td');
-    spentTd.className = `py-1.5 pl-3 pr-6 border-l border-[#89c2d9]/50 ${bg}`;
-    const spentInp = makeInput(row.bucket_id, 'spent', row.spent);
-    spentTd.appendChild(spentInp);
-
-    tr.appendChild(nameTd);
-    tr.appendChild(allocTd);
-    tr.appendChild(spentTd);
-    tbody.appendChild(tr);
-  });
-  updateTotal();
+function requestMonthChange(year, month) {
+  if (dirty && !confirm('You have unsaved changes. Discard them?')) {
+    restoreSelectors();
+    return;
+  }
+  yearSel.value = year;
+  monthSel.value = month;
+  updateMonthHeading();
+  updateNavButtons();
+  loadEntries();
 }
 
-function makeInput(bucketId, field, value) {
-  const inp = document.createElement('input');
-  inp.type = 'number'; inp.step = '0.01'; inp.min = '0';
-  inp.dataset.bucketId = bucketId;
-  inp.dataset.field    = field;
-  inp.className        = 'entry-input';
-  inp.value            = value != null ? value : '';
-  inp.addEventListener('input', updateTotal);
-  return inp;
+function shiftMonth(delta) {
+  let year = parseInt(yearSel.value, 10);
+  let month = parseInt(monthSel.value, 10) + delta;
+
+  if (month < 1) {
+    month = 12;
+    year -= 1;
+  } else if (month > 12) {
+    month = 1;
+    year += 1;
+  }
+
+  if (year < MIN_YEAR || year > MAX_YEAR) return;
+  requestMonthChange(year, month);
 }
 
-// ── Collect for save ───────────────────────────────────────────────────────
 function collectEntries() {
   const map = {};
-  tbody.querySelectorAll('input').forEach(inp => {
-    const id = inp.dataset.bucketId;
-    if (!map[id]) map[id] = { bucket_id: parseInt(id), allocated: null, spent: null };
-    const v = inp.value.trim();
-    map[id][inp.dataset.field] = v === '' ? null : parseFloat(v);
+  let invalid = null;
+
+  groupsEl.querySelectorAll('input').forEach(input => {
+    const bucketId = parseInt(input.dataset.bucketId, 10);
+    if (!map[bucketId]) {
+      map[bucketId] = { bucket_id: bucketId, allocated: null, spent: null };
+    }
+
+    const raw = input.value.trim();
+    if (raw === '') {
+      map[bucketId][input.dataset.field] = null;
+      return;
+    }
+
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value < 0) {
+      invalid = input;
+      return;
+    }
+
+    map[bucketId][input.dataset.field] = value;
   });
+
+  if (invalid) {
+    invalid.classList.add('is-invalid');
+    invalid.focus();
+    throw new Error('Enter an amount of zero or more in every filled field.');
+  }
+
   return Object.values(map);
 }
 
-// ── Save ───────────────────────────────────────────────────────────────────
-form.addEventListener('submit', async e => {
-  e.preventDefault();
-  hideError(); saveMsg.classList.add('hidden');
-  try {
-    const res = await fetch('/api/entry', {
-      method: 'POST', headers: apiHeaders(),
-      body: JSON.stringify({
-        year: parseInt(yearSel.value), month: parseInt(monthSel.value),
-        entries: collectEntries()
-      })
-    });
-    if (!res.ok) { if (res.status===401) { location.href='/login'; return; }
-                   throw new Error(`Save failed (${res.status})`); }
-    saveMsg.classList.remove('hidden');
-    setTimeout(() => saveMsg.classList.add('hidden'), 2500);
-  } catch(err) { showError(err.message); }
+// Populate selectors
+for (let year = MAX_YEAR; year >= MIN_YEAR; year--) {
+  const option = document.createElement('option');
+  option.value = year;
+  option.textContent = year;
+  if (year === curYear) option.selected = true;
+  yearSel.appendChild(option);
+}
+
+MONTHS.forEach((month, index) => {
+  const option = document.createElement('option');
+  option.value = index + 1;
+  option.textContent = month;
+  if (index + 1 === curMonth) option.selected = true;
+  monthSel.appendChild(option);
 });
 
-// ── Autofill ───────────────────────────────────────────────────────────────
+// Preselect from URL params when present
+const params = new URLSearchParams(location.search);
+const paramYear = parseInt(params.get('year'), 10);
+const paramMonth = parseInt(params.get('month'), 10);
+if (paramYear >= MIN_YEAR && paramYear <= MAX_YEAR) yearSel.value = paramYear;
+if (paramMonth >= 1 && paramMonth <= 12) monthSel.value = paramMonth;
+
+updateMonthHeading();
+updateNavButtons();
+
+// Events
+yearSel.addEventListener('change', () => {
+  requestMonthChange(parseInt(yearSel.value, 10), parseInt(monthSel.value, 10));
+});
+
+monthSel.addEventListener('change', () => {
+  requestMonthChange(parseInt(yearSel.value, 10), parseInt(monthSel.value, 10));
+});
+
+prevBtn.addEventListener('click', () => shiftMonth(-1));
+nextBtn.addEventListener('click', () => shiftMonth(1));
+todayBtn.addEventListener('click', () => requestMonthChange(curYear, curMonth));
+
 autofillBtn.addEventListener('click', async () => {
   hideError();
+  const year = parseInt(yearSel.value, 10);
+  const month = parseInt(monthSel.value, 10);
+
+  autofillBtn.disabled = true;
   try {
-    const res = await fetch('/api/entry/autofill', {
-      method: 'POST', headers: apiHeaders(),
-      body: JSON.stringify({ year: parseInt(yearSel.value), month: parseInt(monthSel.value) })
+    const res = await apiFetch('/api/entry/autofill', {
+      method: 'POST',
+      body: JSON.stringify({ year, month }),
     });
-    if (!res.ok) { if (res.status===401) { location.href='/login'; return; }
-                   throw new Error(`Autofill failed (${res.status})`); }
-    const rows   = await res.json();
+    const rows = await res.json();
     const lookup = {};
-    rows.forEach(r => { lookup[r.bucket_id] = r.allocated; });
-    tbody.querySelectorAll('input[data-field="allocated"]').forEach(inp => {
-      const v = lookup[parseInt(inp.dataset.bucketId)];
-      inp.value = v != null ? v : '';
+    rows.forEach(row => {
+      lookup[row.bucket_id] = row.allocated;
     });
-    updateTotal();
-  } catch(err) { showError(err.message); }
+
+    groupsEl.querySelectorAll('input[data-field="allocated"]').forEach(input => {
+      const value = lookup[parseInt(input.dataset.bucketId, 10)];
+      input.value = value != null ? value : '';
+    });
+
+    setDirty(true);
+    updateTotals();
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    autofillBtn.disabled = false;
+  }
 });
 
-yearSel.addEventListener('change', loadEntries);
-monthSel.addEventListener('change', loadEntries);
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  hideError();
+  saveMsg.classList.add('hidden');
 
-// ── Delete month ─────────────────────────────────────────────────────────
-const deleteBtn = document.getElementById('deleteBtn');
+  let entries;
+  try {
+    entries = collectEntries();
+  } catch (error) {
+    showError(error.message);
+    return;
+  }
+
+  const year = parseInt(yearSel.value, 10);
+  const month = parseInt(monthSel.value, 10);
+  const originalText = saveBtn.textContent;
+
+  saveBtn.disabled = true;
+  saveBtn.textContent = 'Saving…';
+
+  try {
+    await apiFetch('/api/entry', {
+      method: 'POST',
+      body: JSON.stringify({ year, month, entries }),
+    });
+
+    setDirty(false);
+    saveMsg.classList.remove('hidden');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => saveMsg.classList.add('hidden'), 3000);
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = originalText;
+  }
+});
 
 deleteBtn.addEventListener('click', async () => {
   if (!confirm('Delete all entries for this month? This cannot be undone.')) return;
+
   hideError();
+  const originalText = deleteBtn.textContent;
+  deleteBtn.disabled = true;
+  deleteBtn.textContent = 'Deleting…';
+
   try {
-    const res = await fetch(
-      `/api/entry?year=${yearSel.value}&month=${monthSel.value}`,
-      { method: 'DELETE', headers: apiHeaders() }
-    );
-    if (!res.ok) { if (res.status===401) { location.href='/login'; return; }
-                   throw new Error(`Delete failed (${res.status})`); }
-    loadEntries();
-  } catch(err) { showError(err.message); }
+    await apiFetch(`/api/entry?year=${yearSel.value}&month=${monthSel.value}`, {
+      method: 'DELETE',
+    });
+    setDirty(false);
+    await loadEntries();
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    deleteBtn.disabled = false;
+    deleteBtn.textContent = originalText;
+  }
 });
 
-// Pre-select from URL params if present
-const p = new URLSearchParams(location.search);
-if (p.get('year'))  yearSel.value  = p.get('year');
-if (p.get('month')) monthSel.value = p.get('month');
+window.addEventListener('beforeunload', event => {
+  if (!dirty) return;
+  event.preventDefault();
+  event.returnValue = '';
+});
 
 loadEntries();
 </script>
