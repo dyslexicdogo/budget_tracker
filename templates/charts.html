@@ -40,6 +40,10 @@
     min-height: 17rem;
   }
 
+  .chart-body--tall {
+    min-height: 22rem;
+  }
+
   .kpi-card {
     padding: 1rem 1.1rem;
     background: #ffffff;
@@ -120,6 +124,10 @@
 
     .chart-body {
       min-height: 15rem;
+    }
+
+    .chart-body--tall {
+      min-height: 19rem;
     }
 
     .kpi-value {
@@ -217,15 +225,15 @@
       </div>
     </section>
 
-    <section class="chart-card">
+    <section class="chart-card xl:col-span-2">
       <div class="chart-card-head">
         <div>
-          <h2 class="chart-title">Category buffer</h2>
+          <h2 class="chart-title">Subcategory buffer</h2>
           <p id="contributionSubtitle" class="chart-subtitle">Net over the last 12 months</p>
         </div>
       </div>
-      <div class="chart-body">
-        <canvas id="chartContribution" role="img" aria-label="Category net contribution to buffer"></canvas>
+      <div class="chart-body chart-body--tall">
+        <canvas id="chartContribution" role="img" aria-label="Subcategory net contribution to buffer"></canvas>
       </div>
     </section>
 
@@ -276,6 +284,7 @@ const state = {
   monthlyTotals: [],
   rollover: [],
   categorySummary: { months_count: 0, categories: [] },
+  bucketSummary: { months_count: 0, buckets: [] },
   charts: {},
 };
 
@@ -554,20 +563,20 @@ function renderAllocatedChart(rows) {
   });
 }
 
-function renderContributionChart(categories) {
-  const ordered = [...categories].sort((a, b) => a.category_sort - b.category_sort);
+function renderContributionChart(buckets) {
+  const ordered = [...buckets].sort((a, b) => a.sort_order - b.sort_order);
   const ctx = document.getElementById('chartContribution');
 
   state.charts.contribution = new Chart(ctx, {
     type: 'bar',
     data: {
-      labels: ordered.map(category => shortCategory(category.category)),
+      labels: ordered.map(bucket => bucket.name),
       datasets: [{
         label: 'Net buffer',
-        data: ordered.map(category => category.net),
-        backgroundColor: ordered.map(category => category.net >= 0 ? '#15803d' : '#dc2626'),
+        data: ordered.map(bucket => bucket.net),
+        backgroundColor: ordered.map(bucket => bucket.net >= 0 ? '#15803d' : '#dc2626'),
         borderRadius: 4,
-        maxBarThickness: 38,
+        maxBarThickness: 34,
       }],
     },
     options: {
@@ -577,13 +586,14 @@ function renderContributionChart(categories) {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            title: context => ordered[context[0].dataIndex].category,
+            title: context => ordered[context[0].dataIndex].name,
             label: context => `Net buffer: ${currency2.format(context.parsed.y)}`,
             afterLabel: context => {
-              const category = ordered[context.dataIndex];
+              const bucket = ordered[context.dataIndex];
               return [
-                `Allocated: ${currency2.format(category.allocated)}`,
-                `Spent: ${currency2.format(category.spent)}`,
+                `Category: ${bucket.category}`,
+                `Allocated: ${currency2.format(bucket.allocated)}`,
+                `Spent: ${currency2.format(bucket.spent)}`,
               ];
             },
           },
@@ -594,9 +604,9 @@ function renderContributionChart(categories) {
           grid: { display: false },
           ticks: {
             color: '#334155',
-            font: { weight: '600' },
+            font: { weight: '600', size: 10 },
+            minRotation: 45,
             maxRotation: 45,
-            autoSkip: false,
           },
         },
         y: {
@@ -686,15 +696,17 @@ async function loadData() {
 
   try {
     const monthsQuery = state.range === 'all' ? '' : `?months=${state.range}`;
-    const [monthlyTotals, rollover, categorySummary] = await Promise.all([
+    const [monthlyTotals, rollover, categorySummary, bucketSummary] = await Promise.all([
       apiGet('/api/charts/monthly-totals'),
       apiGet('/api/rollover-over-time'),
       apiGet(`/api/charts/category-summary${monthsQuery}`),
+      apiGet(`/api/charts/bucket-summary${monthsQuery}`),
     ]);
 
     state.monthlyTotals = monthlyTotals;
     state.rollover = rollover;
     state.categorySummary = categorySummary;
+    state.bucketSummary = bucketSummary;
 
     if (monthlyTotals.length === 0) {
       showEmpty();
@@ -711,7 +723,7 @@ async function loadData() {
     destroyCharts();
     renderRolloverChart(filteredRollover);
     renderAllocatedChart(filteredTotals);
-    renderContributionChart(categorySummary.categories);
+    renderContributionChart(bucketSummary.buckets);
     renderAverageChart(categorySummary.categories, categorySummary.months_count);
   } catch (error) {
     showError(error.message);
