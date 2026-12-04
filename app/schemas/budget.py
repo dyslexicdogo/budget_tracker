@@ -13,8 +13,10 @@ class EntryRow(BaseModel):
 
 class EntryRowResponse(EntryRow):
     """Response shape — adds display_name and sort_order for the frontend."""
-    display_name: str
-    sort_order:   int
+    display_name:  str
+    category:      str
+    category_sort: int
+    sort_order:    int
 
 
 class SaveEntryRequest(BaseModel):

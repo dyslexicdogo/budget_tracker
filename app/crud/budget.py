@@ -18,6 +18,8 @@ def get_entries_for_month(year: int, month: int) -> List[dict]:
         SELECT
             b.id           AS bucket_id,
             b.display_name,
+            b.category,
+            b.category_sort,
             b.sort_order,
             me.allocated,
             me.spent
