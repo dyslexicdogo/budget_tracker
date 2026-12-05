@@ -18,6 +18,8 @@ def get_entries_for_month(year: int, month: int) -> List[dict]:
         SELECT
             b.id           AS bucket_id,
             b.display_name,
+            b.category,
+            b.category_sort,
             b.sort_order,
             me.allocated,
             me.spent
@@ -203,11 +205,14 @@ def get_rollover() -> List[dict]:
         SELECT
             b.id                                               AS bucket_id,
             b.display_name,
+            b.category,
+            b.category_sort,
+            b.sort_order,
             COALESCE(SUM(me.allocated), 0)                     AS total_allocated,
             COALESCE(SUM(COALESCE(me.spent, 0)), 0)            AS total_spent
         FROM buckets b
         LEFT JOIN monthly_entries me ON me.bucket_id = b.id
-        GROUP BY b.id, b.display_name
+        GROUP BY b.id, b.display_name, b.category, b.category_sort, b.sort_order
         ORDER BY b.sort_order
     """)
 
@@ -352,3 +357,179 @@ def get_rollover_over_time() -> List[dict]:
     rows = [dict(row) for row in cur.fetchall()]
     conn.close()
     return rows
+
+
+# ── Chart CRUD ─────────────────────────────────────────────────────────────
+
+def get_monthly_totals() -> List[dict]:
+    """
+    Fetch allocated, spent, and net totals for every month with entries.
+    Used by the allocated-vs-spent chart and the KPI strip.
+    """
+    conn = get_connection()
+    cur  = conn.cursor()
+
+    cur.execute("""
+        SELECT
+            year,
+            month,
+            SUM(COALESCE(allocated, 0))                     AS total_allocated,
+            SUM(COALESCE(spent, 0))                         AS total_spent,
+            SUM(COALESCE(allocated, 0) - COALESCE(spent, 0)) AS net
+        FROM monthly_entries
+        GROUP BY year, month
+        ORDER BY year, month
+    """)
+
+    rows = [dict(row) for row in cur.fetchall()]
+    conn.close()
+
+    return [
+        {
+            "year":            row["year"],
+            "month":           row["month"],
+            "total_allocated": round(row["total_allocated"], 2),
+            "total_spent":     round(row["total_spent"], 2),
+            "net":             round(row["net"], 2),
+        }
+        for row in rows
+    ]
+
+
+def get_category_summary(months: Optional[int] = None) -> dict:
+    """
+    Fetch allocated, spent, and net totals per category for a period.
+
+    months=None returns all time. months=N returns the last N calendar
+    months based on the latest month with entries. All categories are
+    included even when they have no entries in the period.
+    """
+    conn = get_connection()
+    cur  = conn.cursor()
+
+    range_clause = ""
+    params: tuple = ()
+
+    if months is not None:
+        cur.execute("""
+            SELECT MAX(year * 12 + month) AS max_key
+            FROM monthly_entries
+        """)
+        max_row = cur.fetchone()
+        max_key = max_row["max_key"] if max_row else None
+
+        if max_key is None:
+            conn.close()
+            return {"months_count": 0, "categories": []}
+
+        range_clause = "AND (me.year * 12 + me.month) > ?"
+        params = (max_key - months,)
+
+    cur.execute(f"""
+        SELECT
+            b.category,
+            b.category_sort,
+            COALESCE(SUM(me.allocated), 0) AS allocated,
+            COALESCE(SUM(me.spent), 0)     AS spent,
+            COALESCE(
+                SUM(COALESCE(me.allocated, 0) - COALESCE(me.spent, 0)),
+                0
+            ) AS net,
+            COUNT(DISTINCT me.year * 12 + me.month) AS months_count
+        FROM buckets b
+        LEFT JOIN monthly_entries me
+            ON me.bucket_id = b.id
+            {range_clause}
+        GROUP BY b.category, b.category_sort
+        ORDER BY b.category_sort
+    """, params)
+
+    rows = [dict(row) for row in cur.fetchall()]
+    conn.close()
+
+    months_count = max((row["months_count"] for row in rows), default=0)
+    categories = [
+        {
+            "category":      row["category"],
+            "category_sort": row["category_sort"],
+            "allocated":     round(row["allocated"], 2),
+            "spent":         round(row["spent"], 2),
+            "net":           round(row["net"], 2),
+        }
+        for row in rows
+    ]
+
+    return {"months_count": months_count, "categories": categories}
+
+
+def get_bucket_summary(months: Optional[int] = None) -> dict:
+    """
+    Fetch allocated, spent, and net totals per bucket for a period.
+
+    months=None returns all time. months=N returns the last N calendar
+    months based on the latest month with entries. All buckets are
+    included even when they have no entries in the period.
+    """
+    conn = get_connection()
+    cur  = conn.cursor()
+
+    range_clause = ""
+    params: tuple = ()
+
+    if months is not None:
+        cur.execute("""
+            SELECT MAX(year * 12 + month) AS max_key
+            FROM monthly_entries
+        """)
+        max_row = cur.fetchone()
+        max_key = max_row["max_key"] if max_row else None
+
+        if max_key is None:
+            conn.close()
+            return {"months_count": 0, "buckets": []}
+
+        range_clause = "AND (me.year * 12 + me.month) > ?"
+        params = (max_key - months,)
+
+    cur.execute(f"""
+        SELECT
+            b.id                 AS bucket_id,
+            b.display_name       AS name,
+            b.category,
+            b.category_sort,
+            b.sort_order,
+            COALESCE(SUM(me.allocated), 0) AS allocated,
+            COALESCE(SUM(me.spent), 0)     AS spent,
+            COALESCE(
+                SUM(COALESCE(me.allocated, 0) - COALESCE(me.spent, 0)),
+                0
+            ) AS net,
+            COUNT(DISTINCT me.year * 12 + me.month) AS months_count
+        FROM buckets b
+        LEFT JOIN monthly_entries me
+            ON me.bucket_id = b.id
+            {range_clause}
+        GROUP BY
+            b.id, b.display_name, b.category, b.category_sort, b.sort_order
+        ORDER BY b.sort_order
+    """, params)
+
+    rows = [dict(row) for row in cur.fetchall()]
+    conn.close()
+
+    months_count = max((row["months_count"] for row in rows), default=0)
+    buckets = [
+        {
+            "bucket_id":     row["bucket_id"],
+            "name":          row["name"],
+            "category":      row["category"],
+            "category_sort": row["category_sort"],
+            "sort_order":    row["sort_order"],
+            "allocated":     round(row["allocated"], 2),
+            "spent":         round(row["spent"], 2),
+            "net":           round(row["net"], 2),
+        }
+        for row in rows
+    ]
+
+    return {"months_count": months_count, "buckets": buckets}

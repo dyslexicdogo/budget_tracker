@@ -13,8 +13,10 @@ class EntryRow(BaseModel):
 
 class EntryRowResponse(EntryRow):
     """Response shape — adds display_name and sort_order for the frontend."""
-    display_name: str
-    sort_order:   int
+    display_name:  str
+    category:      str
+    category_sort: int
+    sort_order:    int
 
 
 class SaveEntryRequest(BaseModel):
@@ -52,6 +54,9 @@ class RolloverRow(BaseModel):
     """One bucket's all-time totals."""
     bucket_id:       int
     display_name:    str
+    category:        str
+    category_sort:   int
+    sort_order:      int
     total_allocated: float
     total_spent:     float
 
@@ -98,3 +103,47 @@ class RolloverTimePoint(BaseModel):
     year:              int
     month:             int
     cumulative_balance: float
+
+
+# ── Chart schemas ──────────────────────────────────────────────────────────
+
+class MonthlyTotalsPoint(BaseModel):
+    """Allocated, spent, and net totals for one month."""
+    year:            int
+    month:           int
+    total_allocated: float
+    total_spent:     float
+    net:             float
+
+
+class CategorySummaryRow(BaseModel):
+    """Allocated, spent, and net totals for one category over a period."""
+    category:      str
+    category_sort: int
+    allocated:     float
+    spent:         float
+    net:           float
+
+
+class CategorySummaryResponse(BaseModel):
+    """Category totals for a period plus the number of recorded months."""
+    months_count: int
+    categories:   List[CategorySummaryRow]
+
+
+class BucketSummaryRow(BaseModel):
+    """Allocated, spent, and net totals for one bucket over a period."""
+    bucket_id:     int
+    name:          str
+    category:      str
+    category_sort: int
+    sort_order:    int
+    allocated:     float
+    spent:         float
+    net:           float
+
+
+class BucketSummaryResponse(BaseModel):
+    """Bucket totals for a period plus the number of recorded months."""
+    months_count: int
+    buckets:      List[BucketSummaryRow]

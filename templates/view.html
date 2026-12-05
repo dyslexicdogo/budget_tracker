@@ -4,91 +4,155 @@
 <style>
   .tabnum { font-variant-numeric: tabular-nums; }
 
-  /* Category header band colors */
-  .cat-fixed    { background: #012a4a; color: white; }
-  .cat-monthly  { background: #013a63; color: white; }
-  .cat-annual   { background: #01497c; color: white; }
-  .cat-expected { background: #014f86; color: white; }
-  .cat-unknown  { background: #2a6f97; color: white; }
-  .cat-yolo     { background: #2c7da0; color: white; }
-  .cat-sum      { background: #012a4a; color: white; }
+  .summary-card {
+    padding: 0.75rem 0.9rem;
+    background: #ffffff;
+    border: 1px solid #cfe6ef;
+    border-radius: 0.75rem;
+  }
 
-  /* Sub-header row (bucket names) */
-  .sub-fixed    { background: #013a63; color: #a9d6e5; }
-  .sub-monthly  { background: #01497c; color: #89c2d9; }
-  .sub-annual   { background: #014f86; color: #a9d6e5; }
-  .sub-expected { background: #2a6f97; color: #a9d6e5; }
-  .sub-unknown  { background: #2c7da0; color: #e0f2fe; }
-  .sub-yolo     { background: #468faf; color: white; }
+  .summary-label {
+    color: #2a6f97;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
 
-  /* Row type badge */
-  .type-a { color: #01497c; font-size: 10px; font-weight: 600;
-             letter-spacing: .04em; }
-  .type-s { color: #2a6f97; font-size: 10px; font-weight: 600;
-             letter-spacing: .04em; }
-  .type-d { color: #6b21a8; font-size: 10px; font-weight: 600;
-             letter-spacing: .04em; }
+  .summary-value {
+    margin-top: 0.2rem;
+    color: #012a4a;
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
 
-  /* Month cell hover */
-  .month-link:hover { color: #01497c; text-decoration: underline; cursor: pointer; }
+  .tbl-scroll {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid #89c2d9;
+    background: #fff;
+  }
+  .tbl-scroll::-webkit-scrollbar { height: 8px; }
+  .tbl-scroll::-webkit-scrollbar-track { background: #e8f3f7; border-radius: 4px; }
+  .tbl-scroll::-webkit-scrollbar-thumb { background: #89c2d9; border-radius: 4px; }
 
-  /* Scrollable table wrapper */
-  .tbl-scroll { overflow-x: auto; border-radius: 12px;
-                border: 1px solid #89c2d9; }
-  .tbl-scroll::-webkit-scrollbar { height: 6px; }
-  .tbl-scroll::-webkit-scrollbar-track { background: #a9d6e5; }
-  .tbl-scroll::-webkit-scrollbar-thumb { background: #89c2d9; border-radius: 3px; }
+  .month-link { cursor: pointer; }
+  .month-link:hover { text-decoration: underline; }
 
-  /* Mobile: disable sticky cells to prevent infinite height bug */
+  .mobile-card {
+    background: #fff;
+    border: 1px solid #cfe6ef;
+    border-radius: 0.9rem;
+    overflow: hidden;
+  }
+
+  .mobile-card summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  .mobile-card summary::-webkit-details-marker { display: none; }
+
+  .chevron { transition: transform 0.15s; }
+  details[open] .chevron { transform: rotate(90deg); }
+
+  .is-pos { color: #0f6b34; }
+  .is-neg { color: #dc2626; }
+
   @media (max-width: 767px) {
-    #viewTable th,
-    #viewTable td {
-      position: static !important;
-      left: auto !important;
-      z-index: auto !important;
-    }
+    #desktopTableWrap { display: none; }
+  }
+  @media (min-width: 768px) {
+    #mobileCards { display: none; }
   }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-[#89c2d9]">
+<div class="mx-auto max-w-[96rem]">
+  <div class="rounded-2xl border border-[#89c2d9] bg-white shadow-xl overflow-hidden">
 
-  <!-- Loading / error -->
-  <div id="loadingMsg" class="text-[#468faf] py-12 text-center text-sm">
-    Loading data…
-  </div>
-  <div id="errorMsg"
-       class="hidden mx-6 mt-4 px-4 py-3 rounded-lg bg-red-50 border border-red-200
-              text-red-700 text-sm"></div>
-
-  <div id="viewContainer" class="hidden">
-
-    <!-- Scrollable table -->
-    <div class="tbl-scroll mx-6 mt-6">
-      <table class="w-full text-sm whitespace-nowrap" id="viewTable">
-        <thead id="tableHead"></thead>
-        <tbody id="tableBody"></tbody>
-      </table>
+    <div class="bg-gradient-to-r from-[#013a63] to-[#012a4a] px-4 py-5 sm:px-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wider text-[#89c2d9]">Budget overview</p>
+          <h2 class="mt-1 text-xl font-bold text-white sm:text-2xl">Allocated, spent, and rollover</h2>
+          <p class="mt-1 text-sm text-white/90">Tap or click a month to edit it.</p>
+        </div>
+        <div class="text-right">
+          <p id="pageLabel" class="text-sm font-medium text-white">Page 1</p>
+          <p id="pageHint" class="text-xs text-white/70">Most recent months</p>
+        </div>
+      </div>
     </div>
 
-    <!-- Pagination -->
-    <div class="flex items-center justify-between px-6 py-4 border-t border-[#89c2d9] mt-4">
-      <button id="olderBtn"
-              class="px-5 py-2 bg-[#a9d6e5] hover:bg-[#89c2d9] text-[#013a63] text-sm
-                     font-medium rounded-lg transition disabled:opacity-40
-                     disabled:cursor-not-allowed flex items-center gap-2">
-        ← Older
-      </button>
-      <span id="pageInfo" class="text-xs text-[#468faf] font-medium uppercase
-                                  tracking-wider"></span>
-      <button id="newerBtn"
-              class="px-5 py-2 bg-[#a9d6e5] hover:bg-[#89c2d9] text-[#013a63] text-sm
-                     font-medium rounded-lg transition disabled:opacity-40
-                     disabled:cursor-not-allowed flex items-center gap-2"
-              disabled>
-        Newer →
-      </button>
+    <div id="summaryWrap" class="hidden border-b border-[#cfe6ef] bg-[#f8fbfd] px-4 py-4 sm:px-6">
+      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div class="summary-card">
+          <p class="summary-label">Total allocated</p>
+          <p id="sumAllocated" class="summary-value">£0.00</p>
+        </div>
+        <div class="summary-card">
+          <p class="summary-label">Total spent</p>
+          <p id="sumSpent" class="summary-value">£0.00</p>
+        </div>
+        <div class="summary-card">
+          <p class="summary-label">Balance</p>
+          <p id="sumBalance" class="summary-value">£0.00</p>
+        </div>
+        <div class="summary-card">
+          <p class="summary-label">Months shown</p>
+          <p id="sumMonths" class="summary-value">0</p>
+        </div>
+      </div>
+      <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#33576b]">
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#01497c]"></span>Fixed</span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#2a9d8f]"></span>Monthly</span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#6a994e]"></span>Annual</span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#f4a261]"></span>Expected</span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#8338ec]"></span>Unknown</span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#e65c4f]"></span>Yolo</span>
+      </div>
+    </div>
+
+    <div id="loadingMsg" class="px-6 py-12 text-center text-sm text-[#2a6f97]">
+      Loading data…
+    </div>
+    <div id="errorMsg" role="alert"
+         class="mx-4 mt-4 hidden rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:mx-6"></div>
+
+    <div id="viewContainer" class="hidden">
+      <div class="px-4 pt-4 sm:px-6">
+        <p class="text-xs text-[#33576b] md:hidden">Showing monthly totals. Tap a month to see category details.</p>
+        <p class="hidden text-xs text-[#33576b] md:block">Scroll sideways to see all buckets. Click a month to edit it.</p>
+      </div>
+
+      <!-- Mobile cards -->
+      <div id="mobileCards" class="space-y-3 px-4 py-4 sm:px-6"></div>
+
+      <!-- Desktop table -->
+      <div id="desktopTableWrap" class="px-4 py-4 sm:px-6">
+        <div class="tbl-scroll">
+          <table class="w-full whitespace-nowrap text-sm" id="viewTable">
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 border-t border-[#89c2d9] px-4 py-4 sm:px-6">
+        <button id="olderBtn"
+                class="inline-flex items-center gap-2 rounded-lg bg-[#e8f3f7] px-4 py-2 text-sm font-medium text-[#013a63] transition hover:bg-[#cfe6ef] disabled:cursor-not-allowed disabled:opacity-40">
+          <i class="fas fa-arrow-left text-xs" aria-hidden="true"></i> Older
+        </button>
+        <span id="pageInfo" class="text-xs font-medium uppercase tracking-wider text-[#4a6b7c]"></span>
+        <button id="newerBtn"
+                class="inline-flex items-center gap-2 rounded-lg bg-[#e8f3f7] px-4 py-2 text-sm font-medium text-[#013a63] transition hover:bg-[#cfe6ef] disabled:cursor-not-allowed disabled:opacity-40"
+                disabled>
+          Newer <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
+        </button>
+      </div>
     </div>
 
   </div>
@@ -97,49 +161,69 @@
 
 {% block extra_scripts %}
 <script>
-const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun',
-                'Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
-// ── Category group definitions ─────────────────────────────────────────────
-// Groups the 14 buckets into colour-coded header bands.
-const GROUPS = [
-  { label:'Fixed',     catCls:'cat-fixed',    subCls:'sub-fixed',
-    ids:[1,2],         short:{ 1:'Mortg.', 2:'Prof.' } },
-  { label:'Monthly',   catCls:'cat-monthly',  subCls:'sub-monthly',
-    ids:[3,4],         short:{ 3:'M.Ess.', 4:'M.Disc.' } },
-  { label:'Annual Ess.',catCls:'cat-annual',  subCls:'sub-annual',
-    ids:[5,6,7,8,9],   short:{ 5:'Car', 6:'Home', 7:'Health',
-                               8:'Travel', 9:'Tech' } },
-  { label:'Expected',  catCls:'cat-expected', subCls:'sub-expected',
-    ids:[10,11],       short:{ 10:'Car Rep.', 11:'H.Pump' } },
-  { label:'Unknown',   catCls:'cat-unknown',  subCls:'sub-unknown',
-    ids:[12],          short:{ 12:'Unknwn' } },
-  { label:'Yolo',      catCls:'cat-yolo',     subCls:'sub-yolo',
-    ids:[13,14],       short:{ 13:'Yolo M.', 14:'Yolo A.' } },
-];
+const CATEGORY_COLORS = {
+  'Fixed commitments':   '#01497c',
+  'Monthly':             '#2a9d8f',
+  'Annual essentials':   '#6a994e',
+  'Expected irregulars': '#f4a261',
+  'Unknown unexpected':  '#8338ec',
+  'Yolo':                '#e65c4f',
+};
 
-// Flat ordered bucket list (populated after loadBuckets)
+const SHORT = {
+  'Mortgage': 'Mortg.',
+  'Prof. fee': 'Prof.',
+  'Monthly essentials': 'M.Ess.',
+  'Monthly discretionary': 'M.Disc.',
+  'Car (annual)': 'Car',
+  'Home (annual)': 'Home',
+  'Health & dental': 'Health',
+  'Essential travel': 'Travel',
+  'Tech & admin': 'Tech',
+  'Car replace (5yr)': 'Car Rep.',
+  'Heat pump (10yr)': 'H.Pump',
+  'Unknown unexpected': 'Unknwn',
+  'Yolo monthly': 'Yolo M.',
+  'Yolo annual': 'Yolo A.',
+};
+
+const thead     = document.getElementById('tableHead');
+const tbody     = document.getElementById('tableBody');
+const mobileEl  = document.getElementById('mobileCards');
+const loading   = document.getElementById('loadingMsg');
+const errorMsg  = document.getElementById('errorMsg');
+const viewWrap  = document.getElementById('viewContainer');
+const summaryWrap = document.getElementById('summaryWrap');
+const olderBtn  = document.getElementById('olderBtn');
+const newerBtn  = document.getElementById('newerBtn');
+const pageInfo  = document.getElementById('pageInfo');
+const pageLabel = document.getElementById('pageLabel');
+const pageHint  = document.getElementById('pageHint');
+
 let buckets = [];
-
-// DOM
-const thead    = document.getElementById('tableHead');
-const tbody    = document.getElementById('tableBody');
-const loading  = document.getElementById('loadingMsg');
-const errorMsg = document.getElementById('errorMsg');
-const viewWrap = document.getElementById('viewContainer');
-const olderBtn = document.getElementById('olderBtn');
-const newerBtn = document.getElementById('newerBtn');
-const pageInfo = document.getElementById('pageInfo');
-
 let currentOffset = 0;
-let hasMore       = false;
+let hasMore = false;
 
-function token()      { return localStorage.getItem('token'); }
+function token() { return localStorage.getItem('token'); }
 function apiHeaders() {
-  return { 'Content-Type':'application/json', 'Authorization':`Bearer ${token()}` };
+  return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token()}` };
 }
-function showError(msg) { errorMsg.textContent = msg; errorMsg.classList.remove('hidden'); }
-function hideError()    { errorMsg.classList.add('hidden'); }
+
+async function apiFetch(url) {
+  const res = await fetch(url, { headers: apiHeaders() });
+  if (!res.ok) {
+    if (res.status === 401) { location.href = '/login'; throw new Error('Session expired'); }
+    let message = `Request failed (${res.status})`;
+    try {
+      const body = await res.json();
+      if (typeof body.detail === 'string') message = body.detail;
+    } catch (e) {}
+    throw new Error(message);
+  }
+  return res.json();
+}
 
 function fmt(val) {
   if (val == null) return '—';
@@ -148,341 +232,434 @@ function fmt(val) {
   });
 }
 
-// ── Load rollover (also gives us bucket list + balances) ───────────────────
-async function loadBuckets() {
-  const res = await fetch('/api/rollover', { headers: apiHeaders() });
-  if (!res.ok) {
-    if (res.status === 401) { location.href = '/login'; return; }
-    throw new Error(`Failed to load rollover (${res.status})`);
-  }
-  const data = await res.json();
-  buckets = data.map(r => ({
-    id: r.bucket_id, name: r.display_name,
-    total_allocated: r.total_allocated,
-    total_spent: r.total_spent,
-    total_rollover: r.total_allocated - r.total_spent
-  }));
+function monthName(year, month) {
+  return `${MONTHS[month - 1]} ${year}`;
 }
 
-// ── Build two-row header ───────────────────────────────────────────────────
+function tint(hex, amount) {
+  const value = parseInt(hex.slice(1), 16);
+  const r = (value >> 16) & 255;
+  const g = (value >> 8) & 255;
+  const b = value & 255;
+  const mix = c => Math.round(c + (255 - c) * amount);
+  return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
+}
+
+function groupsFromBuckets(items) {
+  const map = new Map();
+  items.forEach(item => {
+    const key = item.category || 'Other';
+    if (!map.has(key)) {
+      map.set(key, { name: key, sort: item.category_sort ?? 99, color: CATEGORY_COLORS[key] || '#2a6f97', items: [] });
+    }
+    map.get(key).items.push(item);
+  });
+  return [...map.values()].sort((a, b) => a.sort - b.sort).map(g => {
+    g.items.sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+    return g;
+  });
+}
+
+function showError(msg) {
+  errorMsg.textContent = msg;
+  errorMsg.classList.remove('hidden');
+}
+function hideError() { errorMsg.classList.add('hidden'); }
+
+function updateSummary(monthCount) {
+  const allocated = buckets.reduce((s, b) => s + b.total_allocated, 0);
+  const spent = buckets.reduce((s, b) => s + b.total_spent, 0);
+  const balance = allocated - spent;
+  document.getElementById('sumAllocated').textContent = fmt(allocated);
+  document.getElementById('sumSpent').textContent = fmt(spent);
+  const bal = document.getElementById('sumBalance');
+  bal.textContent = fmt(balance);
+  bal.className = `summary-value ${balance < 0 ? 'is-neg' : 'is-pos'}`;
+  document.getElementById('sumMonths').textContent = String(monthCount);
+  summaryWrap.classList.remove('hidden');
+}
+
 function buildHeader() {
-  // Row 1 — category group labels with colours
+  const groups = groupsFromBuckets(buckets);
   const tr1 = document.createElement('tr');
 
-  // Month cell (spans 2 header rows + 2 data sub-rows via rowspan on data)
   const thMonth = document.createElement('th');
   thMonth.rowSpan = 2;
-  thMonth.className = 'cat-sum text-left py-2.5 px-3 text-xs font-semibold sticky left-0 z-20 min-w-[90px]';
+  thMonth.className = 'sticky left-0 z-20 min-w-[96px] bg-[#012a4a] px-3 py-2.5 text-left text-xs font-semibold text-white';
   thMonth.textContent = 'Month';
   tr1.appendChild(thMonth);
 
-  // Type indicator column (A/S) - spans 2 header rows
   const thType = document.createElement('th');
   thType.rowSpan = 2;
-  thType.className = 'cat-sum text-center py-2.5 px-1 text-xs sticky left-[90px] z-20 w-8';
-  thType.textContent = '';
+  thType.className = 'sticky left-[96px] z-20 w-10 bg-[#012a4a] px-1 py-2.5 text-center text-xs font-semibold text-white';
+  thType.textContent = 'Type';
   tr1.appendChild(thType);
 
-  // Category group header cells
-  GROUPS.forEach(g => {
+  function shade(hex, amount) {
+    const v = parseInt(hex.slice(1), 16);
+    const r = (v >> 16) & 255, g = (v >> 8) & 255, b = v & 255;
+    const mix = c => Math.round(c * (1 - amount));
+    return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
+  }
+  function headerTextColor(hex) {
+    const v = parseInt(hex.slice(1), 16);
+    const r = (v >> 16) & 255, g = (v >> 8) & 255, b = v & 255;
+    const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    return lum > 0.45 ? '#012a4a' : '#ffffff';
+  }
+
+  groups.forEach(g => {
     const th = document.createElement('th');
-    th.colSpan    = g.ids.length;
-    th.className  = `${g.catCls} text-center py-2.5 px-2 text-xs font-semibold
-                     border-l border-white/20 tracking-wide`;
-    th.textContent = g.label;
+    th.colSpan = g.items.length;
+    th.className = 'border-l border-white/20 px-2 py-2.5 text-center text-xs font-semibold';
+    th.style.background = shade(g.color, 0.18);
+    th.style.color = '#ffffff';
+    th.textContent = g.name;
     tr1.appendChild(th);
   });
 
-  // Sum cell (spans 2 header rows)
   const thSum = document.createElement('th');
   thSum.rowSpan = 2;
-  thSum.className = 'cat-sum text-right py-2.5 px-3 text-xs font-semibold border-l border-white/20 min-w-[80px]';
-  thSum.textContent = 'Sum £';
+  thSum.className = 'min-w-[88px] border-l border-white/20 bg-[#012a4a] px-3 py-2.5 text-right text-xs font-semibold text-white';
+  thSum.textContent = 'Sum';
   tr1.appendChild(thSum);
 
-  // Row 2 — individual short bucket names
   const tr2 = document.createElement('tr');
-  GROUPS.forEach(g => {
-    g.ids.forEach(id => {
-      const bkt = buckets.find(b => b.id === id);
-      const th  = document.createElement('th');
-      th.className = `${g.subCls} text-right py-2 px-2 text-xs font-medium
-                      border-l border-white/10 min-w-[68px] tabnum`;
-      th.textContent = g.short[id] || (bkt ? bkt.name : id);
+  groups.forEach(g => {
+    g.items.forEach(item => {
+      const th = document.createElement('th');
+      th.className = 'min-w-[72px] border-l border-white/10 px-2 py-2 text-right text-[11px] font-medium text-[#012a4a]';
+      th.style.background = tint(g.color, 0.86);
+      th.textContent = SHORT[item.display_name] || item.display_name;
+      th.title = item.display_name;
       tr2.appendChild(th);
     });
   });
 
   thead.innerHTML = '';
-  thead.appendChild(tr1);
-  thead.appendChild(tr2);
+  thead.append(tr1, tr2);
 }
 
-// ── Build rollover summary rows (pinned at top of tbody) ────────────────────
-function buildRolloverRow() {
-  const rowBg = '#a9d6e5';
+function makeStickyCell(tag, text, className, bg) {
+  const td = document.createElement(tag);
+  td.className = className;
+  td.style.background = bg;
+  td.textContent = text;
+  return td;
+}
 
-  function tdLabel(rowSpan, text) {
-    const td = document.createElement('td');
-    td.rowSpan = rowSpan;
-    td.className = 'py-2 px-3 text-xs font-bold text-[#012a4a] uppercase tracking-wider sticky left-0 z-10';
-    td.style.background = rowBg;
-    td.textContent = text;
-    return td;
+function appendTypeRows(label, typeLabel, typeClass, values, sum, rowBg, opts = {}) {
+  const tr = document.createElement('tr');
+  tr.className = opts.borderClass || 'border-b border-[#dbeaf1]';
+  tr.style.background = rowBg;
+
+  if (opts.monthCell) {
+    const monthTd = document.createElement('td');
+    monthTd.rowSpan = 3;
+    monthTd.className = 'month-link sticky left-0 z-10 px-3 py-2 align-middle text-sm font-semibold text-[#013a63]';
+    monthTd.style.background = rowBg;
+    monthTd.textContent = label;
+    monthTd.title = `Edit ${label}`;
+    if (opts.onMonthClick) monthTd.addEventListener('click', opts.onMonthClick);
+    tr.appendChild(monthTd);
+  } else if (opts.totalLabel) {
+    const totalTd = document.createElement('td');
+    totalTd.rowSpan = 3;
+    totalTd.className = 'sticky left-0 z-10 px-3 py-2 align-middle text-xs font-bold uppercase tracking-wider text-[#012a4a]';
+    totalTd.style.background = rowBg;
+    totalTd.textContent = opts.totalLabel;
+    tr.appendChild(totalTd);
   }
 
-  function tdType(rowSpan, html) {
+  const typeTd = document.createElement('td');
+  typeTd.className = `sticky left-[96px] z-10 px-1 py-1.5 text-center text-[10px] font-bold tracking-wide ${typeClass}`;
+  typeTd.style.background = rowBg;
+  typeTd.textContent = typeLabel;
+  tr.appendChild(typeTd);
+
+  values.forEach(v => {
     const td = document.createElement('td');
-    td.rowSpan = rowSpan;
-    td.className = 'py-1.5 px-1 text-center sticky left-[90px] z-10';
-    td.style.background = rowBg;
-    td.innerHTML = html;
-    return td;
-  }
-
-  function tdVal(value, cls) {
-    const td = document.createElement('td');
-    td.className = 'py-1.5 px-2 text-right text-xs tabnum' + (cls ? ' ' + cls : '');
-    td.textContent = fmt(value);
-    return td;
-  }
-
-  function tdSum(value, cls) {
-    const td = document.createElement('td');
-    td.className = 'py-1.5 px-3 text-right text-xs tabnum border-l border-[#89c2d9]' + (cls ? ' ' + cls : '');
-    td.textContent = fmt(value);
-    return td;
-  }
-
-  // ── Row A: Total allocated ────────────────────────────────────────────
-  const trA = document.createElement('tr');
-  trA.className = 'border-b border-[#89c2d9]/40';
-  trA.style.background = rowBg;
-  trA.appendChild(tdLabel(3, 'Total'));
-  trA.appendChild(tdType(3, '<span class="type-a">A</span>'));
-  buckets.forEach(b => trA.appendChild(tdVal(b.total_allocated, 'text-[#468faf]')));
-  trA.appendChild(tdSum(
-    buckets.reduce((s, b) => s + b.total_allocated, 0),
-    'text-[#468faf] font-medium'
-  ));
-  tbody.appendChild(trA);
-
-  // ── Row S: Total spent ────────────────────────────────────────────────
-  const trS = document.createElement('tr');
-  trS.className = 'border-b border-[#89c2d9]/60';
-  trS.style.background = rowBg;
-  buckets.forEach(b => trS.appendChild(tdVal(b.total_spent, 'text-[#013a63] font-medium')));
-  trS.appendChild(tdSum(
-    buckets.reduce((s, b) => s + b.total_spent, 0),
-    'text-[#013a63] font-bold'
-  ));
-  tbody.appendChild(trS);
-
-  // ── Row D: Difference (rollover) ──────────────────────────────────────
-  const trD = document.createElement('tr');
-  trD.className = 'border-b-2 border-[#89c2d9]';
-  trD.style.background = rowBg;
-  buckets.forEach(b => {
-    const td = tdVal(b.total_rollover, 'font-medium');
-    td.style.color = b.total_rollover >= 0 ? '#15803d' : '#dc2626';
-    trD.appendChild(td);
+    td.className = 'px-2 py-1.5 text-right text-xs tabnum ' + (v.className || 'text-[#33576b]');
+    if (v.color) td.style.color = v.color;
+    td.textContent = fmt(v.value);
+    tr.appendChild(td);
   });
-  const totalRollover = buckets.reduce((s, b) => s + b.total_rollover, 0);
-  const tdDRow = tdSum(totalRollover, 'font-bold');
-  tdDRow.style.color = totalRollover >= 0 ? '#15803d' : '#dc2626';
-  trD.appendChild(tdDRow);
-  tbody.appendChild(trD);
+
+  const sumTd = document.createElement('td');
+  sumTd.className = 'border-l border-[#cfe6ef] px-3 py-1.5 text-right text-xs font-semibold tabnum ' + (sum.className || '');
+  if (sum.color) sumTd.style.color = sum.color;
+  sumTd.textContent = fmt(sum.value);
+  tr.appendChild(sumTd);
+
+  tbody.appendChild(tr);
+  return tr;
 }
 
-// ── Render one month as three rows (allocated, spent, difference) ─────────
-function renderMonth(m, isEven) {
-  const byId  = {};
+function buildRolloverRows() {
+  const rowBg = '#eaf4f8';
+  const allocValues = buckets.map(b => ({ value: b.total_allocated, className: 'text-[#33576b]' }));
+  const spentValues = buckets.map(b => ({ value: b.total_spent, className: 'text-[#013a63] font-medium' }));
+  const diffValues = buckets.map(b => {
+    const diff = b.total_allocated - b.total_spent;
+    return { value: diff, color: diff >= 0 ? '#0f6b34' : '#dc2626', className: 'font-medium' };
+  });
+  const allocSum = buckets.reduce((s, b) => s + b.total_allocated, 0);
+  const spentSum = buckets.reduce((s, b) => s + b.total_spent, 0);
+  const diffSum = allocSum - spentSum;
+
+  const trA = appendTypeRows('Total', 'ALLOC', 'text-[#01497c]', allocValues, { value: allocSum, className: 'text-[#33576b]' }, rowBg, { totalLabel: 'All time', borderClass: 'border-b border-[#cfe6ef]' });
+  const trS = appendTypeRows('Total', 'SPENT', 'text-[#2a6f97]', spentValues, { value: spentSum, className: 'text-[#013a63]' }, rowBg, { borderClass: 'border-b border-[#cfe6ef]' });
+  const trD = appendTypeRows('Total', 'DIFF', 'text-[#6b21a8]', diffValues, { value: diffSum, color: diffSum >= 0 ? '#0f6b34' : '#dc2626' }, rowBg, { borderClass: 'border-b-2 border-[#89c2d9]' });
+
+  [trA, trS, trD].forEach(tr => {
+    tr.addEventListener('mouseenter', () => [trA, trS, trD].forEach(r => r.style.background = '#dcebF3'));
+    tr.addEventListener('mouseleave', () => [trA, trS, trD].forEach(r => r.style.background = rowBg));
+  });
+}
+
+function renderMonthDesktop(m, index) {
+  const byId = {};
   m.entries.forEach(e => { byId[e.bucket_id] = e; });
+  const label = monthName(m.year, m.month);
+  const rowBg = index % 2 === 0 ? '#ffffff' : '#f7fbfd';
 
-  const monthLabel  = `${MONTHS[m.month - 1]} ${m.year}`;
-  const rowBg       = isEven ? '#ffffff' : '#f0f8fc';
-  const rowBgHover  = '#a9d6e5';
-
-  // ── Row 1: allocated ───────────────────────────────────────────────────
-  const trA = document.createElement('tr');
-  trA.className = 'border-b border-[#89c2d9]/40';
-  trA.style.background = rowBg;
-  trA.onmouseenter = () => {
-    [trA, trS, trD].forEach(r => r.style.background = rowBgHover);
-  };
-  trA.onmouseleave = () => {
-    [trA, trS, trD].forEach(r => r.style.background = rowBg);
-  };
-
-  // Month label — rowSpan=3, spans allocated / spent / difference rows
-  const tdMonth = document.createElement('td');
-  tdMonth.rowSpan = 3;
-  tdMonth.className = 'py-2 px-3 font-semibold text-[#013a63] text-sm sticky left-0 z-10 align-middle month-link';
-  tdMonth.style.background = rowBg;
-  tdMonth.textContent = monthLabel;
-  tdMonth.title = `Edit ${monthLabel}`;
-  tdMonth.addEventListener('click', () => {
-    location.href = `/entry?year=${m.year}&month=${m.month}`;
+  const allocValues = buckets.map(b => {
+    const e = byId[b.id];
+    return { value: e && e.allocated != null ? e.allocated : null, className: 'text-[#33576b]' };
   });
-  trA.appendChild(tdMonth);
-
-  // Type badge — "A" for allocated
-  const tdTypeA = document.createElement('td');
-  tdTypeA.className = 'py-1.5 px-1 text-center sticky left-[90px] z-10';
-  tdTypeA.style.background = rowBg;
-  tdTypeA.innerHTML = '<span class="type-a">A</span>';
-  trA.appendChild(tdTypeA);
-
-  // Allocated values per bucket
-  buckets.forEach(b => {
-    const e  = byId[b.id];
-    const td = document.createElement('td');
-    td.className = 'py-1.5 px-2 text-right text-xs text-[#468faf] tabnum';
-    td.textContent = e && e.allocated != null ? fmt(e.allocated) : '—';
-    trA.appendChild(td);
+  const spentValues = buckets.map(b => {
+    const e = byId[b.id];
+    if (e && e.spent != null) return { value: e.spent, className: 'text-[#013a63] font-medium' };
+    return { value: null, className: 'text-[#89a2b0]' };
   });
-
-  // Allocated sum
-  const allocSum = m.entries.reduce((s,e) => s + (e.allocated || 0), 0);
-  const tdASum = document.createElement('td');
-  tdASum.className = 'py-1.5 px-3 text-right text-xs text-[#468faf] font-medium tabnum border-l border-[#89c2d9]';
-  tdASum.textContent = fmt(allocSum);
-  trA.appendChild(tdASum);
-
-  // ── Row 2: spent ───────────────────────────────────────────────────────
-  const trS = document.createElement('tr');
-  trS.className = 'border-b border-[#89c2d9]/60';
-  trS.style.background = rowBg;
-  trS.onmouseenter = () => {
-    [trA, trS, trD].forEach(r => r.style.background = rowBgHover);
-  };
-  trS.onmouseleave = () => {
-    [trA, trS, trD].forEach(r => r.style.background = rowBg);
-  };
-
-  // Type badge — "S" for spent
-  const tdTypeS = document.createElement('td');
-  tdTypeS.className = 'py-1.5 px-1 text-center sticky left-[90px] z-10';
-  tdTypeS.style.background = rowBg;
-  tdTypeS.innerHTML = '<span class="type-s">S</span>';
-  trS.appendChild(tdTypeS);
-
-  // Spent values per bucket
-  buckets.forEach(b => {
-    const e  = byId[b.id];
-    const td = document.createElement('td');
-    if (e && e.spent != null) {
-      td.className  = 'py-1.5 px-2 text-right text-xs font-medium text-[#013a63] tabnum';
-      td.textContent = fmt(e.spent);
-    } else {
-      td.className  = 'py-1.5 px-2 text-right text-xs text-[#89c2d9] tabnum';
-      td.textContent = '—';
-    }
-    trS.appendChild(td);
-  });
-
-  // Spent sum
-  const spentSum = m.entries.reduce((s,e) => s + (e.spent || 0), 0);
-  const tdSSum = document.createElement('td');
-  tdSSum.className = 'py-1.5 px-3 text-right text-xs font-bold tabnum border-l border-[#89c2d9]';
-  tdSSum.style.color = '#013a63';
-  tdSSum.textContent = fmt(spentSum);
-  trS.appendChild(tdSSum);
-
-  // ── Row 3: difference (allocated - spent) ──────────────────────────────
-  const trD = document.createElement('tr');
-  trD.className = 'border-b border-[#89c2d9]/40';
-  trD.style.background = rowBg;
-  trD.onmouseenter = () => {
-    [trA, trS, trD].forEach(r => r.style.background = rowBgHover);
-  };
-  trD.onmouseleave = () => {
-    [trA, trS, trD].forEach(r => r.style.background = rowBg);
-  };
-
-  const tdTypeD = document.createElement('td');
-  tdTypeD.className = 'py-1.5 px-1 text-center sticky left-[90px] z-10';
-  tdTypeD.style.background = rowBg;
-  tdTypeD.innerHTML = '<span class="type-d">D</span>';
-  trD.appendChild(tdTypeD);
-
-  buckets.forEach(b => {
-    const e  = byId[b.id];
-    const td = document.createElement('td');
-    td.className = 'py-1.5 px-2 text-right text-xs font-medium tabnum';
+  const diffValues = buckets.map(b => {
+    const e = byId[b.id];
     if (e && (e.allocated != null || e.spent != null)) {
       const diff = (e.allocated || 0) - (e.spent || 0);
-      td.style.color = diff >= 0 ? '#15803d' : '#dc2626';
-      td.textContent = fmt(diff);
-    } else {
-      td.className += ' text-[#89c2d9]';
-      td.textContent = '—';
+      return { value: diff, color: diff >= 0 ? '#0f6b34' : '#dc2626', className: 'font-medium' };
     }
-    trD.appendChild(td);
+    return { value: null, className: 'text-[#89a2b0]' };
   });
 
-  const totalDiff = m.entries.reduce((s, e) => s + ((e.allocated || 0) - (e.spent || 0)), 0);
-  const tdDSum = document.createElement('td');
-  tdDSum.className = 'py-1.5 px-3 text-right text-xs font-bold tabnum border-l border-[#89c2d9]';
-  tdDSum.style.color = totalDiff >= 0 ? '#15803d' : '#dc2626';
-  tdDSum.textContent = fmt(totalDiff);
-  trD.appendChild(tdDSum);
+  const allocSum = m.entries.reduce((s, e) => s + (e.allocated || 0), 0);
+  const spentSum = m.entries.reduce((s, e) => s + (e.spent || 0), 0);
+  const diffSum = m.entries.reduce((s, e) => s + ((e.allocated || 0) - (e.spent || 0)), 0);
+  const onMonthClick = () => { location.href = `/entry?year=${m.year}&month=${m.month}`; };
 
-  tbody.appendChild(trA);
-  tbody.appendChild(trS);
-  tbody.appendChild(trD);
+  const trA = appendTypeRows(label, 'ALLOC', 'text-[#01497c]', allocValues, { value: allocSum, className: 'text-[#33576b]' }, rowBg, { monthCell: true, onMonthClick, borderClass: 'border-b border-[#edf4f7]' });
+  const trS = appendTypeRows(label, 'SPENT', 'text-[#2a6f97]', spentValues, { value: spentSum, className: 'text-[#013a63]' }, rowBg, { borderClass: 'border-b border-[#edf4f7]' });
+  const trD = appendTypeRows(label, 'DIFF', 'text-[#6b21a8]', diffValues, { value: diffSum, color: diffSum >= 0 ? '#0f6b34' : '#dc2626' }, rowBg, { borderClass: 'border-b border-[#cfe6ef]' });
+
+  [trA, trS, trD].forEach(tr => {
+    tr.addEventListener('mouseenter', () => [trA, trS, trD].forEach(r => r.style.background = '#eaf4f8'));
+    tr.addEventListener('mouseleave', () => [trA, trS, trD].forEach(r => r.style.background = rowBg));
+  });
 }
 
-// ── Pagination state ───────────────────────────────────────────────────────
+function makeMobileMonthCard(m) {
+  const byId = {};
+  m.entries.forEach(e => { byId[e.bucket_id] = e; });
+  const label = monthName(m.year, m.month);
+  const allocSum = m.entries.reduce((s, e) => s + (e.allocated || 0), 0);
+  const spentSum = m.entries.reduce((s, e) => s + (e.spent || 0), 0);
+  const diffSum = allocSum - spentSum;
+  const groups = groupsFromBuckets(buckets);
+
+  const details = document.createElement('details');
+  details.className = 'mobile-card';
+
+  const summary = document.createElement('summary');
+  summary.className = 'px-4 py-3';
+  summary.innerHTML = `
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <i class="fas fa-chevron-right chevron text-[10px] text-[#4a6b7c]" aria-hidden="true"></i>
+          <span class="text-sm font-semibold text-[#013a63]">${label}</span>
+        </div>
+        <p class="mt-1 text-xs text-[#4a6b7c]">Tap to show category details</p>
+      </div>
+      <a href="/entry?year=${m.year}&month=${m.month}" class="shrink-0 rounded-md border border-[#cfe6ef] px-2.5 py-1 text-xs font-medium text-[#01497c] hover:bg-[#f2f9fc]">Edit</a>
+    </div>
+    <div class="mt-3 grid grid-cols-3 gap-2 text-xs">
+      <div><p class="text-[#4a6b7c]">Allocated</p><p class="mt-0.5 font-semibold text-[#013a63] tabnum">${fmt(allocSum)}</p></div>
+      <div><p class="text-[#4a6b7c]">Spent</p><p class="mt-0.5 font-semibold text-[#013a63] tabnum">${fmt(spentSum)}</p></div>
+      <div><p class="text-[#4a6b7c]">Difference</p><p class="mt-0.5 font-semibold tabnum ${diffSum < 0 ? 'is-neg' : 'is-pos'}">${fmt(diffSum)}</p></div>
+    </div>
+  `;
+
+  // Prevent summary toggle when clicking Edit link
+  summary.querySelector('a').addEventListener('click', e => e.stopPropagation());
+
+  const body = document.createElement('div');
+  body.className = 'border-t border-[#e6f0f5]';
+
+  groups.forEach(g => {
+    const section = document.createElement('div');
+    section.className = 'border-b border-[#edf4f7] last:border-b-0';
+
+    const head = document.createElement('div');
+    head.className = 'flex items-center justify-between gap-2 px-4 py-2 text-xs font-semibold';
+    head.style.background = tint(g.color, 0.92);
+    head.style.borderLeft = `4px solid ${g.color}`;
+
+    const catAlloc = g.items.reduce((s, b) => s + ((byId[b.id]?.allocated) || 0), 0);
+    const catSpent = g.items.reduce((s, b) => s + ((byId[b.id]?.spent) || 0), 0);
+    const catDiff = catAlloc - catSpent;
+
+    head.innerHTML = `
+      <span class="text-[#012a4a]">${g.name}</span>
+      <span class="tabnum ${catDiff < 0 ? 'is-neg' : 'is-pos'}">${fmt(catDiff)}</span>
+    `;
+    section.appendChild(head);
+
+    g.items.forEach(b => {
+      const e = byId[b.id] || {};
+      const alloc = e.allocated;
+      const spent = e.spent;
+      const hasAny = alloc != null || spent != null;
+      const diff = (alloc || 0) - (spent || 0);
+      const row = document.createElement('div');
+      row.className = 'grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-4 py-2 text-xs';
+      row.innerHTML = `
+        <p class="font-medium text-[#013a63]">${b.display_name}</p>
+        <p class="text-right tabnum ${!hasAny ? 'text-[#6b8290]' : (diff < 0 ? 'is-neg font-medium' : 'is-pos font-medium')}">${hasAny ? fmt(diff) : '—'}</p>
+        <p class="text-[#4a6b7c]">Alloc ${fmt(alloc)} · Spent ${fmt(spent)}</p>
+        <p class="text-right text-[#4a6b7c]">Diff</p>
+      `;
+      section.appendChild(row);
+    });
+
+    body.appendChild(section);
+  });
+
+  details.append(summary, body);
+  return details;
+}
+
+function makeMobileRolloverCard() {
+  const groups = groupsFromBuckets(buckets);
+  const allocSum = buckets.reduce((s, b) => s + b.total_allocated, 0);
+  const spentSum = buckets.reduce((s, b) => s + b.total_spent, 0);
+  const diffSum = allocSum - spentSum;
+
+  const details = document.createElement('details');
+  details.className = 'mobile-card';
+
+  const summary = document.createElement('summary');
+  summary.className = 'px-4 py-3 bg-[#f3f9fc]';
+  summary.innerHTML = `
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <i class="fas fa-chevron-right chevron text-[10px] text-[#4a6b7c]" aria-hidden="true"></i>
+          <span class="text-sm font-bold text-[#012a4a]">All time totals</span>
+        </div>
+        <p class="mt-1 text-xs text-[#4a6b7c]">Rollover across every recorded month</p>
+      </div>
+    </div>
+    <div class="mt-3 grid grid-cols-3 gap-2 text-xs">
+      <div><p class="text-[#4a6b7c]">Allocated</p><p class="mt-0.5 font-semibold text-[#013a63] tabnum">${fmt(allocSum)}</p></div>
+      <div><p class="text-[#4a6b7c]">Spent</p><p class="mt-0.5 font-semibold text-[#013a63] tabnum">${fmt(spentSum)}</p></div>
+      <div><p class="text-[#4a6b7c]">Difference</p><p class="mt-0.5 font-semibold tabnum ${diffSum < 0 ? 'is-neg' : 'is-pos'}">${fmt(diffSum)}</p></div>
+    </div>
+  `;
+
+  const body = document.createElement('div');
+  body.className = 'border-t border-[#e6f0f5]';
+
+  groups.forEach(g => {
+    const section = document.createElement('div');
+    section.className = 'border-b border-[#edf4f7] last:border-b-0';
+    const head = document.createElement('div');
+    head.className = 'px-4 py-2 text-xs font-semibold text-[#012a4a]';
+    head.style.background = tint(g.color, 0.92);
+    head.style.borderLeft = `4px solid ${g.color}`;
+    head.textContent = g.name;
+    section.appendChild(head);
+
+    g.items.forEach(b => {
+      const diff = b.total_allocated - b.total_spent;
+      const row = document.createElement('div');
+      row.className = 'grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-4 py-2 text-xs';
+      row.innerHTML = `
+        <p class="font-medium text-[#013a63]">${b.display_name}</p>
+        <p class="text-right tabnum font-medium ${diff < 0 ? 'is-neg' : 'is-pos'}">${fmt(diff)}</p>
+        <p class="text-[#4a6b7c]">Alloc ${fmt(b.total_allocated)} · Spent ${fmt(b.total_spent)}</p>
+        <p class="text-right text-[#4a6b7c]">Diff</p>
+      `;
+      section.appendChild(row);
+    });
+    body.appendChild(section);
+  });
+
+  details.append(summary, body);
+  return details;
+}
+
 function updatePagination() {
   olderBtn.disabled = !hasMore;
   newerBtn.disabled = currentOffset === 0;
   pageInfo.textContent = `Page ${currentOffset + 1}`;
+  pageLabel.textContent = `Page ${currentOffset + 1}`;
+  pageHint.textContent = currentOffset === 0 ? 'Most recent months' : 'Older months';
 }
 
-// ── Load view data ─────────────────────────────────────────────────────────
+async function loadBuckets() {
+  const data = await apiFetch('/api/rollover');
+  buckets = data.map(r => ({
+    id: r.bucket_id,
+    display_name: r.display_name,
+    category: r.category,
+    category_sort: r.category_sort,
+    sort_order: r.sort_order,
+    total_allocated: r.total_allocated,
+    total_spent: r.total_spent,
+  }));
+}
+
 async function loadView() {
   hideError();
   loading.classList.remove('hidden');
   viewWrap.classList.add('hidden');
 
   try {
-    const res = await fetch(`/api/view?offset=${currentOffset}`,
-                            { headers: apiHeaders() });
-    if (!res.ok) {
-      if (res.status === 401) { location.href = '/login'; return; }
-      throw new Error(`Server error ${res.status}`);
-    }
-    const data = await res.json();
+    const data = await apiFetch(`/api/view?offset=${currentOffset}`);
 
     tbody.innerHTML = '';
-    buildRolloverRow();
-    data.months.forEach((m, i) => renderMonth(m, i % 2 === 0));
+    mobileEl.innerHTML = '';
+
+    buildRolloverRows();
+    data.months.forEach((m, i) => renderMonthDesktop(m, i));
+    mobileEl.appendChild(makeMobileRolloverCard());
+    data.months.forEach(m => mobileEl.appendChild(makeMobileMonthCard(m)));
 
     hasMore = data.has_more;
     updatePagination();
+    updateSummary(data.months.length);
+
     loading.classList.add('hidden');
     viewWrap.classList.remove('hidden');
-
-  } catch(err) {
+  } catch (err) {
     loading.classList.add('hidden');
     showError(err.message);
   }
 }
 
-// ── Pagination handlers ────────────────────────────────────────────────────
 olderBtn.addEventListener('click', () => {
   if (!hasMore) return;
-  currentOffset++; loadView();
-});
-newerBtn.addEventListener('click', () => {
-  if (currentOffset === 0) return;
-  currentOffset--; loadView();
+  currentOffset += 1;
+  loadView();
 });
 
-// ── Init ───────────────────────────────────────────────────────────────────
+newerBtn.addEventListener('click', () => {
+  if (currentOffset === 0) return;
+  currentOffset -= 1;
+  loadView();
+});
+
 loadBuckets()
-  .then(() => { buildHeader(); loadView(); })
+  .then(() => { buildHeader(); return loadView(); })
   .catch(err => {
     loading.classList.add('hidden');
     showError(err.message);

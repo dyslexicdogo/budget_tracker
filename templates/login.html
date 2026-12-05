@@ -2,126 +2,163 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="description" content="Sign in to My Budget App."/>
   <title>Login · My Budget App</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style> * { font-family: 'Inter', sans-serif; } </style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(160deg, #012a4a 0%, #014f86 45%, #468faf 100%);
+    }
+    .field-input {
+      width: 100%;
+      padding: 0.7rem 0.85rem;
+      border: 1px solid #89c2d9;
+      border-radius: 0.7rem;
+      font-size: 0.95rem;
+      color: #012a4a;
+      background: #f8fbfd;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    .field-input:focus {
+      outline: none;
+      border-color: #2a6f97;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(42, 111, 151, 0.15);
+    }
+    .field-input::placeholder { color: #7fa3b6; }
+  </style>
 </head>
-<body class="min-h-screen bg-slate-100 flex items-center justify-center px-4">
+<body class="flex items-center justify-center px-4 py-10 antialiased">
 
-  <div class="w-full max-w-sm">
-
-    <!-- Logo / title -->
-    <div class="text-center mb-8">
-      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600
-                  flex items-center justify-center shadow-lg mx-auto mb-4">
-        <svg class="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11
-                   0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11
-                   0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-        </svg>
+  <main class="w-full max-w-md">
+    <div class="mb-8 text-center">
+      <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 shadow-lg ring-1 ring-white/20 backdrop-blur-sm">
+        <i class="fas fa-chart-line text-2xl text-[#a9d6e5]" aria-hidden="true"></i>
       </div>
-      <h1 class="text-2xl font-bold text-slate-800">My Budget App</h1>
-      <p class="text-sm text-slate-500 mt-1">Sign in to continue</p>
+      <p class="text-sm font-medium uppercase tracking-[0.18em] text-[#a9d6e5]">Personal budget tracker</p>
+      <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-white">My Budget App</h1>
+      <p class="mt-2 text-sm text-white/80">Sign in to manage your monthly budget.</p>
     </div>
 
-    <!-- Login card -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-
-      <!-- Error message (hidden until needed) -->
-      <div id="errorMsg"
-           class="hidden mb-4 px-4 py-3 rounded-lg bg-red-50 border border-red-200
-                  text-red-700 text-sm">
+    <div class="rounded-2xl border border-white/20 bg-white p-6 shadow-2xl sm:p-8">
+      <div id="errorMsg" role="alert" aria-live="polite"
+           class="mb-4 hidden rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
         Incorrect username or password.
       </div>
 
-      <div class="space-y-4">
+      <form id="loginForm" class="space-y-4" novalidate>
         <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">
-            Username
-          </label>
-          <input id="username" type="text" autocomplete="username"
-                 class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm
-                        focus:outline-none focus:ring-2 focus:ring-indigo-500
-                        focus:border-transparent"
-                 placeholder="admin">
+          <label for="username" class="mb-1.5 block text-sm font-medium text-[#013a63]">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none"
+                 spellcheck="false" required autofocus
+                 class="field-input" placeholder="Enter your username">
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">
-            Password
-          </label>
-          <input id="password" type="password" autocomplete="current-password"
-                 class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm
-                        focus:outline-none focus:ring-2 focus:ring-indigo-500
-                        focus:border-transparent"
-                 placeholder="••••••••">
+          <div class="mb-1.5 flex items-center justify-between gap-3">
+            <label for="password" class="block text-sm font-medium text-[#013a63]">Password</label>
+            <button id="togglePassword" type="button"
+                    class="text-xs font-medium text-[#2a6f97] hover:text-[#01497c] focus:outline-none focus:underline">
+              Show password
+            </button>
+          </div>
+          <input id="password" name="password" type="password" autocomplete="current-password" required
+                 class="field-input" placeholder="Enter your password">
         </div>
 
-        <button id="loginBtn"
-                class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700
-                       text-white font-medium rounded-lg text-sm transition
-                       focus:outline-none focus:ring-2 focus:ring-indigo-500">
-          Sign in
+        <button id="loginBtn" type="submit"
+                class="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#01497c] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#013a63] focus:outline-none focus:ring-2 focus:ring-[#2a6f97] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
+          <span>Sign in</span>
+          <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
         </button>
-      </div>
+      </form>
     </div>
-  </div>
+
+    <p class="mt-6 text-center text-xs text-white/70">
+      Your session is stored on this device until you sign out.
+    </p>
+  </main>
 
   <script>
     // Clear any existing token when the login page loads
     localStorage.removeItem('token');
 
+    const form         = document.getElementById('loginForm');
     const usernameInput = document.getElementById('username');
     const passwordInput = document.getElementById('password');
-    const loginBtn      = document.getElementById('loginBtn');
-    const errorMsg      = document.getElementById('errorMsg');
+    const loginBtn     = document.getElementById('loginBtn');
+    const errorMsg     = document.getElementById('errorMsg');
+    const togglePassword = document.getElementById('togglePassword');
+
+    togglePassword.addEventListener('click', () => {
+      const hidden = passwordInput.type === 'password';
+      passwordInput.type = hidden ? 'text' : 'password';
+      togglePassword.textContent = hidden ? 'Hide password' : 'Show password';
+      passwordInput.focus();
+    });
+
+    function showError(message) {
+      errorMsg.textContent = message;
+      errorMsg.classList.remove('hidden');
+    }
+
+    function clearError() {
+      errorMsg.classList.add('hidden');
+      errorMsg.textContent = 'Incorrect username or password.';
+    }
 
     async function doLogin() {
-      // Disable button to prevent double-submit
+      const username = usernameInput.value.trim();
+      const password = passwordInput.value;
+
+      clearError();
+
+      if (!username || !password) {
+        showError('Enter your username and password.');
+        (username ? passwordInput : usernameInput).focus();
+        return;
+      }
+
       loginBtn.disabled = true;
-      loginBtn.textContent = 'Signing in…';
-      errorMsg.classList.add('hidden');
+      loginBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i><span>Signing in…</span>';
 
       try {
         const res = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            username: usernameInput.value.trim(),
-            password: passwordInput.value,
-          }),
+          body: JSON.stringify({ username, password }),
         });
 
         if (res.ok) {
           const data = await res.json();
-          // Store the JWT — all subsequent API calls read from here
           localStorage.setItem('token', data.access_token);
           window.location.href = '/entry';
-        } else {
-          errorMsg.classList.remove('hidden');
-          passwordInput.value = '';
-          passwordInput.focus();
+          return;
         }
+
+        if (res.status === 401) {
+          showError('Incorrect username or password.');
+        } else {
+          showError('Sign in failed. Please try again.');
+        }
+        passwordInput.value = '';
+        passwordInput.focus();
       } catch (err) {
-        errorMsg.textContent = 'Network error — is the server running?';
-        errorMsg.classList.remove('hidden');
+        showError('Network error. Check that the server is running and try again.');
       } finally {
         loginBtn.disabled = false;
-        loginBtn.textContent = 'Sign in';
+        loginBtn.innerHTML = '<span>Sign in</span><i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>';
       }
     }
 
-    // Sign in on button click
-    loginBtn.addEventListener('click', doLogin);
-
-    // Sign in on Enter key from either input
-    [usernameInput, passwordInput].forEach(el => {
-      el.addEventListener('keydown', e => {
-        if (e.key === 'Enter') doLogin();
-      });
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      doLogin();
     });
   </script>
 </body>
