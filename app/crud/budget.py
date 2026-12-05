@@ -205,11 +205,14 @@ def get_rollover() -> List[dict]:
         SELECT
             b.id                                               AS bucket_id,
             b.display_name,
+            b.category,
+            b.category_sort,
+            b.sort_order,
             COALESCE(SUM(me.allocated), 0)                     AS total_allocated,
             COALESCE(SUM(COALESCE(me.spent, 0)), 0)            AS total_spent
         FROM buckets b
         LEFT JOIN monthly_entries me ON me.bucket_id = b.id
-        GROUP BY b.id, b.display_name
+        GROUP BY b.id, b.display_name, b.category, b.category_sort, b.sort_order
         ORDER BY b.sort_order
     """)
 

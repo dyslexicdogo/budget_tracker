@@ -54,6 +54,9 @@ class RolloverRow(BaseModel):
     """One bucket's all-time totals."""
     bucket_id:       int
     display_name:    str
+    category:        str
+    category_sort:   int
+    sort_order:      int
     total_allocated: float
     total_spent:     float
 
