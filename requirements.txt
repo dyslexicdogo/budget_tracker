@@ -1,13 +1,14 @@
-fastapi>=0.110,<0.112
+fastapi>=0.110,<1.0
 uvicorn[standard]>=0.27,<1.0
 
 # config / env
 python-dotenv>=1.0,<2.0
-pydantic>=2.0,<2.8
-pydantic-settings>=2.2,<2.8
+pydantic>=2.9,<3.0
+pydantic-settings>=2.5,<3.0
 
 # auth / security
 passlib[bcrypt]>=1.7.4,<2.0
+bcrypt>=4.0,<5.0
 python-jose[cryptography]>=3.3,<4.0
 
 # database (SQLite via SQLAlchemy)
@@ -16,5 +17,5 @@ sqlalchemy>=2.0,<3.0
 # validation / utilities (FastAPI already uses these internally)
 anyio>=4.4,<5.0
 click>=8.1,<9.0
-annotated-types>=0.6,<1.0
-typing-extensions>=4.8,<5.0
+annotated-types>=0.7,<1.0
+typing-extensions>=4.12,<5.0
